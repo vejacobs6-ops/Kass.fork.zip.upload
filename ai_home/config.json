@@ -1,0 +1,18 @@
+{
+  "ai": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "database": "data/ai_memory.db",
+    "gguf_path": null,
+    "max_memory": 10000,
+    "learning_rate": 0.1
+  },
+  "frontend": {
+    "port": 3000,
+    "theme": "dark"
+  },
+  "security": {
+    "allow_origin": "*",
+    "max_request_size": "10MB"
+  }
+}
