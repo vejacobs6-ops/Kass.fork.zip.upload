@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency Profit AI - Browser Edition</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        header {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 1px solid #333;
+            margin-bottom: 20px;
+        }
+        h1 {
+            font-size: 1.8em;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .subtitle { color: #888; font-size: 0.9em; margin-top: 5px; }
+        .chat-container {
+            background: #16161e;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .messages {
+            height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 85%;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+        .user {
+            background: #2d3748;
+            margin-left: auto;
+            text-align: right;
+        }
+        .ai {
+            background: #2563eb;
+            margin-right: auto;
+            color: white;
+            border-bottom-left-radius: 0;
+        }
+        .system {
+            background: #ff6b6b;
+            margin: 0 auto;
+            color: white;
+            text-align: center;
+            font-size: 0.8em;
+            padding: 8px 12px;
+            border-radius: 20px;
+        }
+        .input-area {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        #query, #memory-content {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #333;
+            border-radius: 12px;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        #query:focus, #memory-content:focus {
+            border-color: #4ecdc4;
+        }
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #ff6b6b, #ff8e8e);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(255,107,107,0.3);
+            white-space: nowrap;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255,107,107,0.4);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .stats {
+            background: #16161e;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        .stat-item {
+            background: #0a0a0f;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+        .stat-label {
+            font-size: 0.8em;
+            color: #888;
+            margin-top: 5px;
+        }
+        .project-selector {
+            background: #16161e;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        select, input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #333;
+            border-radius: 8px;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+        .project-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .project-actions button {
+            flex: 1;
+            min-width: 120px;
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            box-shadow: 0 4px 15px rgba(78,205,196,0.3);
+        }
+        .project-actions button:hover {
+            box-shadow: 0 6px 20px rgba(78,205,196,0.4);
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .typing-indicator {
+            display: inline-flex;
+            gap: 5px;
+            margin-left: 10px;
+        }
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #888;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+        .typing-indicator span:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+        .typing-indicator span:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        .memory-item {
+            background: #0a0a0f;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 3px solid #4ecdc4;
+        }
+        .memory-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        .memory-project {
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+        .memory-timestamp {
+            font-size: 0.7em;
+            color: #666;
+        }
+        .memory-content {
+            color: #ccc;
+            margin: 5px 0;
+        }
+        .memory-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .memory-actions button {
+            padding: 5px 10px;
+            font-size: 0.8em;
+            background: #333;
+            flex: 1;
+            min-width: 60px;
+        }
+        .search-box {
+            margin-bottom: 15px;
+        }
+        .search-results {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .result-item {
+            background: #0a0a0f;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 2px solid #666;
+        }
+        .result-item:hover {
+            border-left-color: #4ecdc4;
+        }
+        @media (max-width: 600px) {
+            .stats {
+                grid-template-columns: 1fr;
+            }
+            .input-area {
+                flex-direction: column;
+            }
+            button {
+                width: 100%;
+            }
+            .message {
+                max-width: 90%;
+            }
+        }
+        .floating-menu {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #16161e;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+        .floating-menu button {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #96ceb4, #88d8b0);
+            box-shadow: 0 4px 15px rgba(150,206,180,0.3);
+        }
+        .floating-menu button:last-child {
+            margin-bottom: 0;
+        }
+        .hidden {
+            display: none;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #16161e;
+            border-radius: 15px;
+            padding: 25px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-close {
+            background: #ff6b6b;
+            padding: 5px 10px;
+            font-size: 0.9em;
+        }
+        .import-area {
+            border: 2px dashed #444;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            margin: 15px 0;
+            cursor: pointer;
+        }
+        .import-area:hover {
+            border-color: #666;
+        }
+        #file-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Emergency Profit AI</h1>
+            <p class="subtitle">Zero-Trust • Zero-Leakage • 100% Local • Real Learning</p>
+        </header>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="stat-conversations">0</div>
+                <div class="stat-label">Conversations</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-memory">0</div>
+                <div class="stat-label">Memory Entries</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-projects">0</div>
+                <div class="stat-label">Projects</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-mode">Base</div>
+                <div class="stat-label">AI Mode</div>
+            </div>
+        </div>
+
+        <div class="project-selector">
+            <h3>📁 Project</h3>
+            <select id="project-select">
+                <option value="">No Project</option>
+            </select>
+            <div class="project-actions">
+                <input type="text" id="new-project-name" placeholder="New project name..." onkeypress="if(event.key==='Enter') createProject()">
+                <button onclick="createProject()">Create Project</button>
+            </div>
+        </div>
+
+        <div class="chat-container">
+            <h3>💬 Chat</h3>
+            <div class="messages" id="messages">
+                <div class="message system">🤖 Emergency Profit AI initialized. All systems operational. 100% local, zero-tracking.</div>
+                <div class="message ai">Hello! I'm your Emergency Profit AI Assistant. I'm 100% local and private. I can learn from our conversations and remember information you save. How can I help with your operations today?</div>
+            </div>
+            <div class="input-area">
+                <input type="text" id="query" placeholder="Ask me anything about your emergency profit operations..." autocomplete="off" onkeypress="if(event.key==='Enter') sendMessage()">
+                <button onclick="sendMessage()" id="send-btn">Send</button>
+            </div>
+        </div>
+
+        <div class="chat-container">
+            <h3>🧠 Knowledge Base</h3>
+            <div class="search-box">
+                <input type="text" id="search-query" placeholder="Search memory..." onkeypress="if(event.key==='Enter') searchMemory()">
+                <button onclick="searchMemory()">Search</button>
+            </div>
+            <div id="search-results" class="search-results"></div>
+            <div id="memory-list"></div>
+            <div class="input-area">
+                <input type="text" id="memory-content" placeholder="Add knowledge to memory..." onkeypress="if(event.key==='Enter') addMemory()">
+                <button onclick="addMemory()">Save Memory</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div id="import-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📥 Import Backup</h3>
+                <button class="modal-close" onclick="closeImportModal()">Close</button>
+            </div>
+            <p>Select a JSON backup file to restore your AI's memory:</p>
+            <div class="import-area" onclick="document.getElementById('file-input').click()">
+                <p>📁 Click to select file or drag & drop</p>
+                <p style="font-size: 0.8em; color: #666;">(JSON files only)</p>
+            </div>
+            <input type="file" id="file-input" accept=".json" onchange="handleFileImport(event)">
+            <div id="import-status"></div>
+        </div>
+    </div>
+
+    <div class="floating-menu">
+        <button onclick="toggleTheme()">🌓 Theme</button>
+        <button onclick="clearChat()">🗑️ Clear Chat</button>
+        <button onclick="exportData()">💾 Export</button>
+        <button onclick="openImportModal()">📥 Import</button>
+    </div>
+
+    <script>
+        // ===== UTILITY FUNCTIONS =====
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'\"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+
+        function formatDate(timestamp) {
+            if (!timestamp) return 'Just now';
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = now - date;
+            const seconds = Math.floor(diff / 1000);
+            const minutes = Math.floor(seconds / 60);
+            const hours = Math.floor(minutes / 60);
+            const days = Math.floor(hours / 24);
+
+            if (seconds < 60) return 'Just now';
+            if (minutes < 60) return `${minutes}m ago`;
+            if (hours < 24) return `${hours}h ago`;
+            if (days < 7) return `${days}d ago`;
+            return date.toLocaleDateString();
+        }
+
+        // ===== AI CORE (k-NN + Markov + Decision Trees + Memory Integration) =====
+        class EmergencyAI {
+            constructor() {
+                this.knnMemory = [];
+                this.markovChains = {};
+                this.decisionTree = {};
+                this.projects = {};
+                this.conversations = [];
+                this.memoryEntries = [];
+                this.currentSession = 'session_' + Date.now();
+                this.ggufAvailable = false;
+                this.loadData();
+            }
+
+            loadData() {
+                const saved = localStorage.getItem('emergency_ai_data');
+                if (saved) {
+                    try {
+                        const data = JSON.parse(saved);
+                        this.knnMemory = data.knnMemory || [];
+                        this.markovChains = data.markovChains || {};
+                        this.decisionTree = data.decisionTree || {};
+                        this.projects = data.projects || {};
+                        this.conversations = data.conversations || [];
+                        this.memoryEntries = data.memoryEntries || [];
+                    } catch (e) {
+                        console.error('Error loading data:', e);
+                    }
+                }
+                this.updateStats();
+            }
+
+            saveData() {
+                const data = {
+                    knnMemory: this.knnMemory,
+                    markovChains: this.markovChains,
+                    decisionTree: this.decisionTree,
+                    projects: this.projects,
+                    conversations: this.conversations,
+                    memoryEntries: this.memoryEntries
+                };
+                try {
+                    localStorage.setItem('emergency_ai_data', JSON.stringify(data));
+                } catch (e) {
+                    console.error('Error saving data:', e);
+                }
+                this.updateStats();
+            }
+
+            updateStats() {
+                document.getElementById('stat-conversations').textContent = this.conversations.length;
+                document.getElementById('stat-memory').textContent = this.memoryEntries.length;
+                document.getElementById('stat-projects').textContent = Object.keys(this.projects).length;
+                document.getElementById('stat-mode').textContent = this.ggufAvailable ? 'GGUF' : 'Base';
+            }
+
+            textSimilarity(a, b) {
+                if (!a || !b) return 0;
+                const aWords = new Set(a.toLowerCase().split(/\s+/));
+                const bWords = new Set(b.toLowerCase().split(/\s+/));
+                if (aWords.size === 0 || bWords.size === 0) return 0;
+                const intersection = new Set([...aWords].filter(w => bWords.has(w)));
+                const union = new Set([...aWords, ...bWords]);
+                return intersection.size / union.size;
+            }
+
+            findSimilar(query, k = 3) {
+                if (this.knnMemory.length === 0) return [];
+                const similarities = this.knnMemory
+                    .map(entry => ({ entry, score: this.textSimilarity(query, entry.user) }))
+                    .filter(item => item.score > 0.15)
+                    .sort((a, b) => b.score - a.score)
+                    .slice(0, k);
+                return similarities.map(item => item.entry);
+            }
+
+            updateMarkov(text) {
+                if (!text) return;
+                const words = text.toLowerCase().split(/\s+/);
+                for (let i = 0; i < words.length - 1; i++) {
+                    if (!this.markovChains[words[i]]) {
+                        this.markovChains[words[i]] = [];
+                    }
+                    this.markovChains[words[i]].push(words[i + 1]);
+                }
+            }
+
+            searchKnowledgeBase(query, project = null, limit = 5) {
+                if (this.memoryEntries.length === 0) return [];
+
+                const queryLower = query.toLowerCase();
+                let results = this.memoryEntries
+                    .filter(entry => {
+                        if (project && entry.project !== project) return false;
+                        return entry.content.toLowerCase().includes(queryLower);
+                    })
+                    .sort((a, b) => {
+                        const aScore = a.content.toLowerCase().split(queryLower).length - 1;
+                        const bScore = b.content.toLowerCase().split(queryLower).length - 1;
+                        return bScore - aScore;
+                    })
+                    .slice(0, limit);
+
+                return results;
+            }
+
+            generateResponse(query, project = null) {
+                const queryLower = query.toLowerCase().trim();
+
+                if (!queryLower) {
+                    return "I'm here to help! What would you like to know or discuss?";
+                }
+
+                const greetings = ['hi', 'hello', 'hey', 'greetings', "what's up", 'yo', 'good morning', 'good afternoon', 'good evening'];
+                if (greetings.some(g => queryLower === g || queryLower.startsWith(g + ' '))) {
+                    const responses = [
+                        "Hello! I'm your Emergency Profit AI Assistant. 100% local, 100% private. I can learn and remember. How can I help?",
+                        "Hi there! Ready to tackle some emergency profit operations. What do you need?",
+                        "Greetings! I'm your local AI. All data stays on this device. What's on your mind?",
+                        "Hey! I'm here and ready. Ask me anything about your projects or save knowledge for me to remember."
+                    ];
+                    return responses[Math.floor(Math.random() * responses.length)];
+                }
+
+                const farewells = ['bye', 'goodbye', 'see you', 'later', 'bye bye', 'ttyl', 'talk later'];
+                if (farewells.some(f => queryLower === f || queryLower.startsWith(f + ' '))) {
+                    return "Goodbye! I'll remember everything we discussed. Come back anytime for your emergency profit operations!";
+                }
+
+                if (queryLower.includes('thank') && queryLower.includes('you')) {
+                    return "You're welcome! I'm here to help with your emergency profit operations anytime. 😊";
+                }
+
+                const knowledgeResults = this.searchKnowledgeBase(query, project, 3);
+                if (knowledgeResults.length > 0) {
+                    const bestMatch = knowledgeResults[0];
+                    return `Based on my knowledge: ${bestMatch.content}\n\n[From: ${bestMatch.project || 'General'} - ${formatDate(bestMatch.timestamp)}]`;
+                }
+
+                if (project && this.decisionTree[project]) {
+                    for (const entry of this.decisionTree[project]) {
+                        if (entry.query.toLowerCase().includes(queryLower) || queryLower.includes(entry.query.toLowerCase())) {
+                            return entry.response;
+                        }
+                    }
+                }
+
+                const similar = this.findSimilar(query, 3);
+                if (similar.length > 0) {
+                    return `From our previous conversation: ${similar[0].ai}`;
+                }
+
+                const words = queryLower.split(/\s+/);
+                if (words.length > 0 && this.markovChains[words[words.length - 1]]) {
+                    const nextWords = this.markovChains[words[words.length - 1]];
+                    const nextWord = nextWords[Math.floor(Math.random() * nextWords.length)];
+                    return `${query} ${nextWord}`;
+                }
+
+                if (project && this.projects[project]) {
+                    const desc = this.projects[project] ? this.projects[project].substring(0, 150) : '';
+                    return `I see you're working on project "${project}". ${desc}${desc.length > 0 ? '...' : ''} How can I assist with this?`;
+                }
+
+                if (queryLower.includes('project') && (queryLower.includes('list') || queryLower.includes('what') || queryLower.includes('show'))) {
+                    const projectNames = Object.keys(this.projects);
+                    if (projectNames.length === 0) {
+                        return "You haven't created any projects yet. Use the project selector above to create one!";
+                    }
+                    return `You have ${projectNames.length} project(s):\n- ${projectNames.join('\n- ')}`;
+                }
+
+                if (queryLower.includes('help') || queryLower === '?') {
+                    return `I'm your Emergency Profit AI! I can:\n- Answer questions based on our conversations\n- Remember knowledge you save in the Knowledge Base\n- Learn patterns from our discussions\n- Help with your projects\n\nTry:\n- "What projects do I have?"\n- Save knowledge in the Knowledge Base\n- Ask me about things you've taught me`;
+                }
+
+                return "I'm learning! Please teach me more about your emergency profit operations and I'll remember for next time. You can also save knowledge directly in the Knowledge Base below.";
+            }
+
+            saveConversation(userMsg, aiMsg, project = null) {
+                const entry = {
+                    user: userMsg,
+                    ai: aiMsg,
+                    project,
+                    session: this.currentSession,
+                    timestamp: new Date().toISOString()
+                };
+                this.conversations.push(entry);
+                this.knnMemory.push({ user: userMsg, ai: aiMsg, project });
+                this.updateMarkov(userMsg);
+
+                if (project) {
+                    if (!this.decisionTree[project]) {
+                        this.decisionTree[project] = [];
+                    }
+                    this.decisionTree[project].push({
+                        query: userMsg,
+                        response: aiMsg,
+                        timestamp: new Date().toISOString()
+                    });
+                }
+
+                this.saveData();
+            }
+
+            createProject(name, description = '') {
+                if (!name) return null;
+                this.projects[name] = description;
+                this.saveData();
+                this.updateProjectSelect();
+                return name;
+            }
+
+            saveMemory(content, project = null) {
+                if (!content) return null;
+                const entry = {
+                    content,
+                    project: project || null,
+                    timestamp: new Date().toISOString()
+                };
+                this.memoryEntries.push(entry);
+                this.saveData();
+                this.renderMemory();
+                this.renderSearchResults([]);
+                return entry;
+            }
+
+            searchMemory(query) {
+                if (!query) return [];
+                return this.searchKnowledgeBase(query);
+            }
+
+            updateProjectSelect() {
+                const select = document.getElementById('project-select');
+                const projects = Object.keys(this.projects);
+                const currentValue = select.value;
+
+                select.innerHTML = '<option value="">No Project</option>';
+                projects.forEach(p => {
+                    const option = document.createElement('option');
+                    option.value = p;
+                    option.textContent = p;
+                    select.appendChild(option);
+                });
+
+                select.value = currentValue;
+            }
+
+            renderMemory() {
+                const list = document.getElementById('memory-list');
+                const entries = this.memoryEntries.slice(0, 20);
+
+                if (entries.length === 0) {
+                    list.innerHTML = '<p style="color: #666; text-align: center; padding: 20px;">No knowledge saved yet. Add some above!</p>';
+                    return;
+                }
+
+                list.innerHTML = entries.map((entry, index) => `
+                    <div class="memory-item">
+                        <div class="memory-header">
+                            <span class="memory-project">${escapeHTML(entry.project || 'General')}</span>
+                            <span class="memory-timestamp">${formatDate(entry.timestamp)}</span>
+                        </div>
+                        <div class="memory-content">${escapeHTML(entry.content)}</div>
+                        <div class="memory-actions">
+                            <button onclick="copyMemory('${escapeHTML(entry.content).replace(/'/g, "\\'")}')">Copy</button>
+                            <button onclick="useInChat('${escapeHTML(entry.content).replace(/'/g, "\\'")}')">Use in Chat</button>
+                            <button onclick="deleteMemory(${this.memoryEntries.indexOf(entry)})" style="background: #ff6b6b;">Delete</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            renderSearchResults(results) {
+                const container = document.getElementById('search-results');
+                if (results.length === 0) {
+                    container.innerHTML = '';
+                    return;
+                }
+
+                container.innerHTML = `
+                    <h4 style="margin-bottom: 10px;">Search Results (${results.length})</h4>
+                    ${results.map((result, index) => `
+                        <div class="result-item">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                                <strong style="color: #4ecdc4;">${escapeHTML(result.project || 'General')}</strong>
+                                <span style="font-size: 0.7em; color: #666;">${formatDate(result.timestamp)}</span>
+                            </div>
+                            <div style="color: #ccc; margin: 5px 0;">${escapeHTML(result.content)}</div>
+                            <div class="memory-actions">
+                                <button onclick="copyMemory('${escapeHTML(result.content).replace(/'/g, "\\'")}')">Copy</button>
+                                <button onclick="useInChat('${escapeHTML(result.content).replace(/'/g, "\\'")}')">Use in Chat</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                `;
+            }
+
+            importData(data) {
+                try {
+                    const parsed = JSON.parse(data);
+                    this.knnMemory = parsed.knnMemory || this.knnMemory;
+                    this.markovChains = parsed.markovChains || this.markovChains;
+                    this.decisionTree = parsed.decisionTree || this.decisionTree;
+                    this.projects = parsed.projects || this.projects;
+                    this.conversations = parsed.conversations || this.conversations;
+                    this.memoryEntries = parsed.memoryEntries || this.memoryEntries;
+                    this.saveData();
+                    this.updateProjectSelect();
+                    this.renderMemory();
+                    this.renderSearchResults([]);
+                    return true;
+                } catch (e) {
+                    console.error('Import error:', e);
+                    return false;
+                }
+            }
+        }
+
+        // ===== INITIALIZE AI =====
+        const ai = new EmergencyAI();
+
+        // ===== MODAL FUNCTIONS =====
+        function openImportModal() {
+            document.getElementById('import-modal').style.display = 'flex';
+        }
+
+        function closeImportModal() {
+            document.getElementById('import-modal').style.display = 'none';
+            document.getElementById('import-status').innerHTML = '';
+        }
+
+        function handleFileImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+                const status = document.getElementById('import-status');
+
+                status.innerHTML = '<p style="color: #4ecdc4;">Importing...</p>';
+
+                setTimeout(() => {
+                    if (ai.importData(content)) {
+                        status.innerHTML = '<p style="color: #4ecdc4;">✅ Import successful! Data restored.</p>';
+                        addMessage('Backup imported successfully! All knowledge and conversations restored.', 'system');
+                        setTimeout(closeImportModal, 2000);
+                    } else {
+                        status.innerHTML = '<p style="color: #ff6b6b;">❌ Import failed. Invalid file format.</p>';
+                    }
+                }, 500);
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // ===== CHAT FUNCTIONS =====
+        function sendMessage() {
+            const query = document.getElementById('query').value.trim();
+            const project = document.getElementById('project-select').value;
+            const sendBtn = document.getElementById('send-btn');
+
+            if (!query) return;
+
+            document.getElementById('query').disabled = true;
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<span class="loading"></span>';
+
+            addMessage(query, 'user');
+            document.getElementById('query').value = '';
+
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message ai';
+            typingDiv.innerHTML = '<span class="typing-indicator"><span></span><span></span><span></span></span>';
+            document.getElementById('messages').appendChild(typingDiv);
+            document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+
+            setTimeout(() => {
+                const response = ai.generateResponse(query, project || null);
+                typingDiv.remove();
+                addMessage(response, 'ai');
+                ai.saveConversation(query, response, project || null);
+                document.getElementById('query').disabled = false;
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Send';
+                document.getElementById('query').focus();
+            }, 300);
+        }
+
+        function addMessage(text, type) {
+            const messages = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+
+            if (text.includes('\n')) {
+                div.innerHTML = text.split('\n').map(line => escapeHTML(line)).join('<br>');
+            } else {
+                div.textContent = text;
+            }
+
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function clearChat() {
+            if (confirm('Are you sure you want to clear the chat? This cannot be undone.')) {
+                document.getElementById('messages').innerHTML = '';
+                ai.conversations = [];
+                ai.knnMemory = [];
+                ai.saveData();
+                addMessage("Chat cleared. I'm ready for new questions!", 'ai');
+            }
+        }
+
+        // ===== PROJECT FUNCTIONS =====
+        function createProject() {
+            const name = document.getElementById('new-project-name').value.trim();
+            if (!name) return;
+
+            if (ai.projects[name]) {
+                addMessage(`Project "${name}" already exists!`, 'ai');
+                return;
+            }
+
+            const description = prompt('Enter project description (optional):', '');
+            ai.createProject(name, description || '');
+            document.getElementById('new-project-name').value = '';
+            document.getElementById('project-select').value = name;
+            addMessage(`Project "${name}" created! ${description ? 'Description: ' + description : ''}`, 'ai');
+        }
+
+        // ===== MEMORY FUNCTIONS =====
+        function addMemory() {
+            const content = document.getElementById('memory-content').value.trim();
+            const project = document.getElementById('project-select').value;
+
+            if (!content) {
+                addMessage('Please enter some content to save.', 'ai');
+                return;
+            }
+
+            ai.saveMemory(content, project || null);
+            document.getElementById('memory-content').value = '';
+            addMessage(`✅ Knowledge saved: ${content.substring(0, 60)}${content.length > 60 ? '...' : ''}`, 'ai');
+        }
+
+        function searchMemory() {
+            const query = document.getElementById('search-query').value.trim();
+            if (!query) {
+                document.getElementById('search-results').innerHTML = '';
+                return;
+            }
+
+            const results = ai.searchMemory(query);
+            ai.renderSearchResults(results);
+        }
+
+        function copyMemory(content) {
+            navigator.clipboard.writeText(content).then(() => {
+                addMessage('✅ Memory copied to clipboard!', 'ai');
+            }).catch(() => {
+                addMessage('❌ Could not copy to clipboard.', 'ai');
+            });
+        }
+
+        function useInChat(content) {
+            document.getElementById('query').value = content;
+            document.getElementById('query').focus();
+            addMessage(`📋 Pasting from memory: ${content.substring(0, 60)}${content.length > 60 ? '...' : ''}`, 'system');
+        }
+
+        function deleteMemory(index) {
+            if (confirm('Are you sure you want to delete this memory entry?')) {
+                ai.memoryEntries.splice(index, 1);
+                ai.saveData();
+                ai.renderMemory();
+                ai.renderSearchResults([]);
+                addMessage('🗑️ Memory entry deleted.', 'ai');
+            }
+        }
+
+        // ===== EXPORT/IMPORT FUNCTIONS =====
+        function exportData() {
+            const data = localStorage.getItem('emergency_ai_data');
+            if (!data) {
+                addMessage('No data to export', 'ai');
+                return;
+            }
+
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `emergency_ai_backup_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            addMessage('✅ Data exported! Download should start automatically.', 'ai');
+        }
+
+        // ===== THEME FUNCTION =====
+        function toggleTheme() {
+            const body = document.body;
+            const isDark = body.style.background.includes('linear-gradient');
+
+            if (isDark) {
+                body.style.background = '#f5f5f5';
+                body.style.color = '#333';
+                document.querySelectorAll('.message.ai').forEach(el => {
+                    el.style.background = '#e3f2fd';
+                    el.style.color = '#1976d2';
+                });
+                document.querySelectorAll('.message.user').forEach(el => {
+                    el.style.background = '#f0f0f0';
+                    el.style.color = '#333';
+                });
+                document.querySelectorAll('.system').forEach(el => {
+                    el.style.background = '#ffcdd2';
+                    el.style.color = '#c62828';
+                });
+                document.querySelectorAll('.chat-container, .stats, .project-selector, .floating-menu, .modal-content').forEach(el => {
+                    el.style.background = '#ffffff';
+                    el.style.color = '#333';
+                });
+                document.querySelectorAll('.stat-item, .memory-item, .result-item').forEach(el => {
+                    el.style.background = '#f8f9fa';
+                    el.style.color = '#333';
+                });
+            } else {
+                body.style.background = 'linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%)';
+                body.style.color = '#e0e0e0';
+                document.querySelectorAll('.message.ai').forEach(el => {
+                    el.style.background = '#2563eb';
+                    el.style.color = 'white';
+                });
+                document.querySelectorAll('.message.user').forEach(el => {
+                    el.style.background = '#2d3748';
+                    el.style.color = '#e0e0e0';
+                });
+                document.querySelectorAll('.system').forEach(el => {
+                    el.style.background = '#ff6b6b';
+                    el.style.color = 'white';
+                });
+                document.querySelectorAll('.chat-container, .stats, .project-selector, .floating-menu, .modal-content').forEach(el => {
+                    el.style.background = '#16161e';
+                    el.style.color = '#e0e0e0';
+                });
+                document.querySelectorAll('.stat-item, .memory-item, .result-item').forEach(el => {
+                    el.style.background = '#0a0a0f';
+                    el.style.color = '#e0e0e0';
+                });
+            }
+        }
+
+        // ===== INITIALIZE =====
+        ai.updateProjectSelect();
+        ai.renderMemory();
+        ai.renderSearchResults([]);
+        document.getElementById('query').focus();
+
+        document.getElementById('search-query').addEventListener('input', function(e) {
+            if (this.value.length > 2) {
+                searchMemory();
+            } else if (this.value.length === 0) {
+                ai.renderSearchResults([]);
+            }
+        });
+    </script>
+</body>
+</html>
