@@ -1,0 +1,3 @@
+# Zero third-party dependencies
+# Pure Python standard library only
+# This file is empty because we use NO external packages
