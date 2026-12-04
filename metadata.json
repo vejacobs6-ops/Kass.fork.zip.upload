@@ -1,0 +1,8 @@
+{
+  "name": "KOMMANDRA — AI moved in home og dashboard test 1",
+  "description": "Executive AI Profit Ops Suite powered by the sovereign local Korban AI server",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_LOCAL_AI_SERVER"
+  ]
+}
