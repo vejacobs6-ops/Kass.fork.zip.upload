@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency Profit AI - Browser Edition</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        header {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 1px solid #333;
+            margin-bottom: 20px;
+        }
+        h1 {
+            font-size: 1.8em;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .subtitle { color: #888; font-size: 0.9em; margin-top: 5px; }
+        .chat-container {
+            background: #16161e;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .chat-container h3 { margin-bottom: 12px; }
+        .hint { color: #888; font-size: 0.85em; margin-bottom: 12px; line-height: 1.5; }
+        .messages { height: 400px; overflow-y: auto; margin-bottom: 20px; }
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 85%;
+            line-height: 1.5;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+        .user { background: #2d3748; margin-left: auto; text-align: right; }
+        .ai {
+            background: #2563eb;
+            margin-right: auto;
+            color: white;
+            border-bottom-left-radius: 0;
+        }
+        .msg-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+            justify-content: flex-start;
+        }
+        .msg-actions button {
+            padding: 2px 8px;
+            font-size: 0.85em;
+            background: rgba(255,255,255,0.15);
+            box-shadow: none;
+            border-radius: 8px;
+            width: auto;
+        }
+        .msg-actions button:hover { background: rgba(255,255,255,0.3); transform: none; }
+        .input-area {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+        }
+        .input-area input[type="text"] { margin-bottom: 0; }
+        #query {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #333;
+            border-radius: 12px;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        #query:focus { border-color: #4ecdc4; }
+        .mic-btn {
+            flex: 0 0 auto;
+            background: linear-gradient(135deg, #45b7d1, #4ecdc4);
+            box-shadow: 0 4px 15px rgba(78,205,196,0.3);
+            font-size: 1.2em;
+            padding: 12px 16px;
+        }
+        .mic-btn.listening {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e8e);
+            animation: pulse 1.2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,107,0.5); }
+            50% { box-shadow: 0 0 0 10px rgba(255,107,107,0); }
+        }
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #ff6b6b, #ff8e8e);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(255,107,107,0.3);
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,107,107,0.4); }
+        button:active { transform: translateY(0); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .stats {
+            background: #16161e;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        .stat-item {
+            background: #0a0a0f;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-value { font-size: 1.8em; font-weight: bold; color: #4ecdc4; }
+        .stat-label { font-size: 0.8em; color: #888; margin-top: 5px; }
+        .project-selector {
+            background: #16161e;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        select, input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #333;
+            border-radius: 8px;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+        .project-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .project-actions button {
+            flex: 1;
+            min-width: 120px;
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            box-shadow: 0 4px 15px rgba(78,205,196,0.3);
+        }
+        .project-actions button:hover { box-shadow: 0 6px 20px rgba(78,205,196,0.4); }
+        .train-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .train-grid button {
+            background: linear-gradient(135deg, #f6a623, #f7971e);
+            box-shadow: 0 4px 15px rgba(246,166,35,0.3);
+            white-space: nowrap;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .typing-indicator {
+            display: inline-flex;
+            gap: 5px;
+            margin-left: 10px;
+        }
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #888;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        .memory-item, .knowledge-item {
+            background: #0a0a0f;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 3px solid #4ecdc4;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+        .knowledge-item { border-left-color: #f6a623; }
+        .memory-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+        .memory-actions button {
+            padding: 5px 10px;
+            font-size: 0.8em;
+            background: #333;
+            box-shadow: none;
+            width: auto;
+        }
+        .memory-actions button:hover { background: #444; transform: none; }
+        .empty-note { color: #666; text-align: center; padding: 20px; font-size: 0.9em; }
+        @media (max-width: 600px) {
+            .stats { grid-template-columns: 1fr; }
+            .input-area { flex-direction: column; }
+            .input-area button { width: 100%; }
+            .train-grid { grid-template-columns: 1fr; }
+        }
+        .floating-menu {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #16161e;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+        .floating-menu button {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #96ceb4, #88d8b0);
+            box-shadow: 0 4px 15px rgba(150,206,180,0.3);
+            white-space: nowrap;
+        }
+        .floating-menu button:last-child { margin-bottom: 0; }
+        .floating-menu button.voice-on {
+            background: linear-gradient(135deg, #45b7d1, #4ecdc4);
+            box-shadow: 0 4px 15px rgba(78,205,196,0.3);
+        }
+
+        /* ===== LIGHT THEME ===== */
+        body.light { background: #f5f6fa; color: #333; }
+        body.light header { border-bottom-color: #ddd; }
+        body.light .subtitle { color: #777; }
+        body.light .chat-container,
+        body.light .stats,
+        body.light .project-selector,
+        body.light .floating-menu { background: #ffffff; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
+        body.light .stat-item,
+        body.light .memory-item,
+        body.light .knowledge-item { background: #f2f3f7; }
+        body.light .stat-label, body.light .hint, body.light .empty-note { color: #777; }
+        body.light #query,
+        body.light select,
+        body.light input[type="text"] { background: #ffffff; color: #333; border-color: #ccc; }
+        body.light .message.user { background: #eceff1; color: #333; }
+        body.light .message.ai { background: #e3f2fd; color: #0d47a1; }
+        body.light .typing-indicator span { background: #aaa; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Emergency Profit AI</h1>
+            <p class="subtitle">Zero-Trust • Zero-Leakage • 100% Local • Learns &amp; Speaks</p>
+        </header>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="stat-conversations">0</div>
+                <div class="stat-label">Conversations</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-memory">0</div>
+                <div class="stat-label">Memory Entries</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-knowledge">0</div>
+                <div class="stat-label">Learned Answers</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-projects">0</div>
+                <div class="stat-label">Projects</div>
+            </div>
+        </div>
+
+        <div class="project-selector">
+            <h3>📁 Project</h3>
+            <select id="project-select">
+                <option value="">No Project</option>
+            </select>
+            <div class="project-actions">
+                <input type="text" id="new-project-name" placeholder="New project name...">
+                <button onclick="createProject()">Create Project</button>
+            </div>
+        </div>
+
+        <div class="chat-container">
+            <h3>💬 Chat <span id="voice-status" class="hint" style="margin:0"></span></h3>
+            <div class="messages" id="messages"></div>
+            <div class="input-area">
+                <button class="mic-btn" id="mic-btn" onclick="toggleListen()" title="Voice input">🎤</button>
+                <input type="text" id="query" placeholder="Ask, or say &quot;remember that X is Y&quot; to teach me..." autocomplete="off" onkeypress="if(event.key==='Enter') sendMessage()">
+                <button onclick="sendMessage()" id="send-btn">Send</button>
+            </div>
+        </div>
+
+        <div class="chat-container">
+            <h3>🎓 Train the AI</h3>
+            <p class="hint">Teach it a question and the answer it should give — it will remember forever. You can also just type <strong>"remember that X is Y"</strong> in chat, or use the 👎 button under any answer to correct it.</p>
+            <div class="train-grid">
+                <input type="text" id="train-q" placeholder="When I ask...">
+                <input type="text" id="train-a" placeholder="You should answer...">
+                <button onclick="teachPair()">Teach</button>
+            </div>
+            <div id="knowledge-list"></div>
+        </div>
+
+        <div class="chat-container">
+            <h3>🧠 Memory</h3>
+            <div id="memory-list"></div>
+            <div class="input-area">
+                <input type="text" id="memory-content" placeholder="Add knowledge to memory...">
+                <button onclick="addMemory()">Save Memory</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="floating-menu">
+        <button id="voice-toggle" onclick="toggleVoice()">🔊 Voice: Off</button>
+        <button onclick="toggleTheme()">🌓 Theme</button>
+        <button onclick="clearChat()">🗑️ Clear Chat</button>
+        <button onclick="exportData()">💾 Export</button>
+    </div>
+
+    <script>
+        function escapeHTML(s) {
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        const STOPWORDS = new Set(['the','a','an','is','are','was','were','be','been','being','to','of','and','or','in','on','at','for','with','it','this','that','these','those','i','you','me','my','your','we','us','our','they','them','do','does','did','so','if','then','as','by','from','about','get','got','have','has','had','not','but','just','its',"it's",'am','will','would','there','their','he','she','his','her']);
+
+        function tokenize(text) {
+            return (String(text).toLowerCase().match(/[a-z0-9']+/g) || []).filter(w => w && !STOPWORDS.has(w));
+        }
+
+        function pick(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        // ===== VOICE (Web Speech API: recognition in, synthesis out) =====
+        const Voice = {
+            enabled: false,
+            listening: false,
+            recognition: null,
+            voice: null,
+
+            init() {
+                this.enabled = localStorage.getItem('emergency_ai_voice') === 'on';
+
+                if ('speechSynthesis' in window) {
+                    const pickVoice = () => {
+                        const voices = speechSynthesis.getVoices();
+                        this.voice =
+                            voices.find(v => /^en/i.test(v.lang) && /google us english|natural|neural|samantha|zira|daniel|aria/i.test(v.name)) ||
+                            voices.find(v => /^en[-_](US|GB)/i.test(v.lang)) ||
+                            voices.find(v => /^en/i.test(v.lang)) ||
+                            voices[0] || null;
+                    };
+                    pickVoice();
+                    speechSynthesis.onvoiceschanged = pickVoice;
+                }
+
+                const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (SR) {
+                    const r = new SR();
+                    r.lang = 'en-US';
+                    r.interimResults = true;
+                    r.maxAlternatives = 1;
+                    r.continuous = false;
+                    r.onstart = () => { this.listening = true; updateMicUI(); };
+                    r.onresult = (e) => {
+                        const result = e.results[e.results.length - 1];
+                        const input = document.getElementById('query');
+                        input.value = result[0].transcript;
+                        if (result.isFinal) {
+                            this.stopListening();
+                            sendMessage();
+                        }
+                    };
+                    r.onerror = (e) => {
+                        this.listening = false;
+                        updateMicUI();
+                        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+                            addMessage('Microphone access was blocked. Allow mic permission in your browser settings to use voice input.', 'ai', true);
+                        } else if (e.error === 'no-speech') {
+                            addMessage("I didn't catch anything — tap the mic and try again.", 'ai', true);
+                        }
+                    };
+                    r.onend = () => { this.listening = false; updateMicUI(); };
+                    this.recognition = r;
+                }
+
+                updateMicUI();
+                updateVoiceUI();
+            },
+
+            toggleListen() {
+                if (!this.recognition) {
+                    addMessage('Voice input is not supported in this browser. Try Chrome or Edge for speech recognition.', 'ai', true);
+                    return;
+                }
+                if (this.listening) {
+                    this.stopListening();
+                    return;
+                }
+                this.stopSpeaking();
+                try {
+                    this.recognition.start();
+                } catch (err) {
+                    this.listening = false;
+                    updateMicUI();
+                }
+            },
+
+            stopListening() {
+                if (this.recognition && this.listening) {
+                    try { this.recognition.stop(); } catch (err) { /* already stopped */ }
+                }
+            },
+
+            speak(text) {
+                if (!this.enabled || !('speechSynthesis' in window)) return;
+                const clean = String(text)
+                    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+                    .replace(/[*_#`]/g, '')
+                    .trim();
+                if (!clean) return;
+                speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(clean);
+                if (this.voice) u.voice = this.voice;
+                u.rate = 1;
+                u.pitch = 1;
+                speechSynthesis.speak(u);
+            },
+
+            stopSpeaking() {
+                if ('speechSynthesis' in window) speechSynthesis.cancel();
+            },
+
+            toggleEnabled() {
+                this.enabled = !this.enabled;
+                localStorage.setItem('emergency_ai_voice', this.enabled ? 'on' : 'off');
+                if (!this.enabled) this.stopSpeaking();
+                updateVoiceUI();
+                addMessage(this.enabled
+                    ? 'Voice output on — I\'ll speak my answers out loud.'
+                    : 'Voice output off.', 'ai', true);
+            }
+        };
+
+        function updateMicUI() {
+            const btn = document.getElementById('mic-btn');
+            if (!btn) return;
+            btn.classList.toggle('listening', Voice.listening);
+            btn.textContent = Voice.listening ? '⏹️' : '🎤';
+            btn.title = Voice.listening ? 'Stop listening' : 'Voice input';
+            if (!Voice.recognition) {
+                btn.disabled = true;
+                btn.title = 'Voice input not supported in this browser';
+            }
+        }
+
+        function updateVoiceUI() {
+            const btn = document.getElementById('voice-toggle');
+            const status = document.getElementById('voice-status');
+            if (btn) {
+                btn.textContent = Voice.enabled ? '🔊 Voice: On' : '🔊 Voice: Off';
+                btn.classList.toggle('voice-on', Voice.enabled);
+            }
+            if (status) {
+                const mic = Voice.recognition ? 'mic ready' : 'no mic support';
+                status.textContent = Voice.enabled
+                    ? '(speaking answers aloud — ' + mic + ')'
+                    : '(click 🔊 Voice to hear my answers — ' + mic + ')';
+            }
+        }
+
+        function toggleListen() { Voice.toggleListen(); }
+        function toggleVoice() { Voice.toggleEnabled(); }
+
+        // ===== AI CORE (Intents + Knowledge Base + k-NN + Markov + Teachable) =====
+        class EmergencyAI {
+            constructor() {
+                this.knnMemory = [];
+                this.markovChains = {};
+                this.decisionTree = {};
+                this.projects = {};
+                this.conversations = [];
+                this.memoryEntries = [];
+                this.knowledge = [];
+                this.currentSession = 'session_' + Date.now();
+                this.convSeq = 0;
+                this.lastTopic = null;
+                this.loadData();
+            }
+
+            loadData() {
+                let saved = null;
+                try {
+                    saved = JSON.parse(localStorage.getItem('emergency_ai_data') || 'null');
+                } catch (err) {
+                    saved = null;
+                }
+                if (saved) {
+                    this.knnMemory = saved.knnMemory || [];
+                    this.markovChains = saved.markovChains || {};
+                    this.decisionTree = saved.decisionTree || {};
+                    this.projects = saved.projects || {};
+                    this.conversations = saved.conversations || [];
+                    this.memoryEntries = saved.memoryEntries || [];
+                    this.knowledge = saved.knowledge || [];
+                }
+                this.convSeq = this.conversations.reduce((max, c) => Math.max(max, c.id || 0), 0);
+                this.updateStats();
+            }
+
+            saveData() {
+                const collect = () => ({
+                    knnMemory: this.knnMemory,
+                    markovChains: this.markovChains,
+                    decisionTree: this.decisionTree,
+                    projects: this.projects,
+                    conversations: this.conversations,
+                    memoryEntries: this.memoryEntries,
+                    knowledge: this.knowledge
+                });
+                try {
+                    localStorage.setItem('emergency_ai_data', JSON.stringify(collect()));
+                } catch (err) {
+                    console.warn('Storage full — trimming old conversations.', err);
+                    this.conversations = this.conversations.slice(-200);
+                    this.knnMemory = this.knnMemory.slice(-400);
+                    try {
+                        localStorage.setItem('emergency_ai_data', JSON.stringify(collect()));
+                    } catch (err2) { /* still full — nothing else safe to drop */ }
+                }
+                this.updateStats();
+            }
+
+            updateStats() {
+                document.getElementById('stat-conversations').textContent = this.conversations.length;
+                document.getElementById('stat-memory').textContent = this.memoryEntries.length;
+                document.getElementById('stat-knowledge').textContent = this.knowledge.length;
+                document.getElementById('stat-projects').textContent = Object.keys(this.projects).length;
+            }
+
+            // ---- similarity learning (IDF-weighted token overlap) ----
+            buildIDF() {
+                const df = {};
+                let n = 0;
+                const addDoc = (text) => {
+                    n++;
+                    new Set(tokenize(text)).forEach(w => { df[w] = (df[w] || 0) + 1; });
+                };
+                this.knnMemory.forEach(e => addDoc(e.user));
+                this.knowledge.forEach(k => addDoc(k.q));
+                this.memoryEntries.forEach(m => addDoc(m.content));
+                this.idf = {};
+                Object.keys(df).forEach(w => { this.idf[w] = Math.log(1 + n / df[w]); });
+                this.idfN = n;
+            }
+
+            idfWeight(word) {
+                if (!this.idf) this.buildIDF();
+                return this.idf[word] || Math.log(1 + (this.idfN || 1));
+            }
+
+            textSimilarity(a, b) {
+                const aw = tokenize(a), bw = tokenize(b);
+                if (!aw.length || !bw.length) return 0;
+                const as = new Set(aw), bs = new Set(bw);
+                let overlap = 0;
+                as.forEach(w => { if (bs.has(w)) overlap += this.idfWeight(w); });
+                const norm = Math.sqrt(as.size * bs.size) || 1;
+                return overlap / norm;
+            }
+
+            findSimilar(query, k = 3, threshold = 0.3) {
+                return this.knnMemory
+                    .map(entry => ({ entry, score: this.textSimilarity(query, entry.user) * (entry.weight || 1) }))
+                    .filter(item => item.score >= threshold)
+                    .sort((a, b) => b.score - a.score)
+                    .slice(0, k);
+            }
+
+            updateMarkov(text) {
+                const words = String(text).toLowerCase().match(/[a-z0-9']+/g) || [];
+                for (let i = 0; i < words.length - 1; i++) {
+                    if (!this.markovChains[words[i]]) this.markovChains[words[i]] = [];
+                    if (this.markovChains[words[i]].length < 50) this.markovChains[words[i]].push(words[i + 1]);
+                }
+            }
+
+            markovGenerate(seed) {
+                const keys = Object.keys(this.markovChains);
+                if (keys.length < 8) return null;
+                let word = (seed && this.markovChains[seed]) ? seed : keys[Math.floor(Math.random() * keys.length)];
+                const sentence = [word];
+                for (let i = 0; i < 14; i++) {
+                    const nexts = this.markovChains[word];
+                    if (!nexts || !nexts.length) break;
+                    word = nexts[Math.floor(Math.random() * nexts.length)];
+                    sentence.push(word);
+                }
+                return sentence.length > 2 ? sentence.join(' ') : null;
+            }
+
+            // ---- safe arithmetic ----
+            tryMath(query) {
+                const match = query.match(/-?\d[\d\s+\-*/().]*/g);
+                if (!match) return null;
+                const expr = match.join('').trim();
+                if (!/\d/.test(expr) || !/[-+*/]/.test(expr)) return null;
+                if (!/^[\d\s+\-*/().]+$/.test(expr)) return null;
+                try {
+                    const value = Function('"use strict"; return (' + expr + ')')();
+                    if (typeof value !== 'number' || !isFinite(value)) return null;
+                    const rounded = Math.round(value * 1e6) / 1e6;
+                    return pick([
+                        expr.replace(/\s+/g, ' ') + ' = ' + rounded,
+                        'That works out to ' + rounded + '. (' + expr.replace(/\s+/g, ' ') + ')',
+                        'Quick math: ' + expr.replace(/\s+/g, ' ') + ' comes to ' + rounded + '.'
+                    ]);
+                } catch (err) {
+                    return null;
+                }
+            }
+
+            // ---- teaching: "remember that X is Y" ----
+            parseTeaching(query) {
+                const m = query.match(/^(?:please\s+)?(?:remember|learn|note|memorize)(?:\s+this)?(?:\s+that)?[:,]?\s+(.+)$/i);
+                if (!m) return null;
+                const fact = m[1].replace(/[.?!]+$/, '').trim();
+                const parts = fact.split(/\s+is\s+|\s+are\s+|\s+means\s+|\s*=+\s*/i);
+                if (parts.length >= 2 && parts[0].trim() && parts.slice(1).join(' ').trim()) {
+                    return { q: parts[0].trim(), a: parts.slice(1).join(' is ').trim() };
+                }
+                return { raw: fact };
+            }
+
+            applyTeaching(teach, project) {
+                if (teach.q) {
+                    const existing = this.knowledge.find(k => k.q.toLowerCase() === teach.q.toLowerCase());
+                    if (existing) {
+                        existing.a = teach.a;
+                        this.saveData();
+                        renderKnowledge();
+                        return pick([
+                            'Updated! "' + teach.q + '" now means "' + teach.a + '".',
+                            'Got it — I replaced what I knew about "' + teach.q + '" with "' + teach.a + '".'
+                        ]);
+                    }
+                    this.knowledge.push({ q: teach.q, a: teach.a, project, weight: 1, timestamp: new Date().toISOString() });
+                    this.saveData();
+                    renderKnowledge();
+                    return pick([
+                        'Learned: "' + teach.q + '" means "' + teach.a + '". Ask me "what is ' + teach.q + '" anytime.',
+                        'Stored that. From now on, "' + teach.q + '" = "' + teach.a + '".',
+                        'Committed to memory: "' + teach.q + '" → "' + teach.a + '".'
+                    ]);
+                }
+                this.memoryEntries.push({ content: teach.raw, project, timestamp: new Date().toISOString() });
+                this.saveData();
+                renderMemory();
+                return pick([
+                    'Saved to memory: "' + teach.raw + '".',
+                    'Noted. I\'ll keep "' + teach.raw + '" in mind.'
+                ]);
+            }
+
+            learnCorrection(question, answer, project) {
+                const existing = this.knowledge.find(k => this.textSimilarity(k.q, question) > 0.8);
+                if (existing) {
+                    existing.a = answer;
+                } else {
+                    this.knowledge.push({ q: question, a: answer, project: project || null, weight: 1.2, timestamp: new Date().toISOString() });
+                }
+                this.saveData();
+                renderKnowledge();
+            }
+
+            reinforce(conv) {
+                const entry = this.knnMemory.find(e => e.user === conv.user && e.ai === conv.ai);
+                if (entry) entry.weight = Math.min((entry.weight || 1) + 0.2, 3);
+                const known = this.knowledge.find(k => this.textSimilarity(k.q, conv.user) > 0.8);
+                if (known) known.weight = Math.min((known.weight || 1) + 0.2, 3);
+                this.saveData();
+            }
+
+            // ---- knowledge / memory lookup ----
+            extractSubject(query) {
+                return String(query)
+                    .replace(/\?+$/, '')
+                    .replace(/^(what|who|when|where|why|how|which|define|explain|tell me about|do you know|know|describe)\b/i, '')
+                    .replace(/^(is|are|was|were|does|do|did|can|could)\b/i, '')
+                    .replace(/^(what|who|when|where|why|how|which|define|explain|tell me about|do you know)\b/i, '')
+                    .replace(/\b(mean|means|meant|is|are)\b\s*$/i, '')
+                    .trim();
+            }
+
+            lookupKnowledge(query, project) {
+                const subject = this.extractSubject(query);
+                if (!subject || subject.length < 2) return null;
+
+                let best = null, bestScore = 0;
+                for (const k of this.knowledge) {
+                    const score = this.textSimilarity(subject, k.q);
+                    if (score > bestScore) { bestScore = score; best = k; }
+                }
+                if (best && (bestScore > 0.4 || subject.toLowerCase() === best.q.toLowerCase())) {
+                    this.lastTopic = best.q;
+                    return best.a;
+                }
+
+                const memHit = this.memoryEntries
+                    .filter(m => m.content.toLowerCase().includes(subject.toLowerCase()))
+                    .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+                if (memHit) {
+                    this.lastTopic = subject;
+                    return 'From your saved memory: "' + memHit.content + '".';
+                }
+
+                const sim = this.findSimilar(subject, 1, 0.45);
+                if (sim.length) {
+                    this.lastTopic = subject;
+                    return 'Related to something we discussed before (' + sim[0].entry.user.substring(0, 60) + '): ' + sim[0].entry.ai;
+                }
+                return null;
+            }
+
+            followUp(project) {
+                if (!this.lastTopic) {
+                    return "More on what, exactly? Give me a topic and I'll dig in — or teach me with \"remember that X is Y\".";
+                }
+                const hit = this.lookupKnowledge(this.lastTopic, project);
+                if (hit && hit.indexOf('Related to something') !== 0) return 'About "' + this.lastTopic + '": ' + hit;
+                return 'I don\'t have more depth on "' + this.lastTopic + '" yet. Teach me with "remember that ' + this.lastTopic + ' is ..." and I\'ll expand.';
+            }
+
+            // ---- main response pipeline ----
+            generateResponse(query, project = null) {
+                const q = String(query).trim();
+                const lower = q.toLowerCase();
+                if (!lower) return "I'm here! Type or say something and I'll do my best.";
+                this.buildIDF();
+
+                if (/^(tell me more|go on|continue|more|and\??|why\??|elaborate|expand)$/i.test(lower)) {
+                    return this.followUp(project);
+                }
+
+                const math = this.tryMath(q);
+                if (math) return math;
+
+                const teach = this.parseTeaching(q);
+                if (teach) return this.applyTeaching(teach, project);
+
+                const remember = lower.match(/^(?:remember|note|save)(?:\s+this)?[:\s]+(.+)$/i);
+                if (remember) return this.applyTeaching({ raw: remember[1] }, project);
+
+                const greetings = ['hi', 'hello', 'hey', 'greetings', "what's up", 'yo', 'good morning', 'good afternoon', 'good evening'];
+                if (greetings.some(g => lower === g || lower.startsWith(g + ' ') || lower.startsWith(g + '!'))) {
+                    const projectNote = project ? ' Working in "' + project + '" right now.' : '';
+                    return pick([
+                        "Hello! I'm your Emergency Profit AI — 100% local and private. What can I do for you?" + projectNote,
+                        "Hi there! Ready for emergency profit operations. Ask me anything, or teach me something new." + projectNote,
+                        "Hey! I'm listening — literally, if you've enabled voice. What do you need?" + projectNote
+                    ]);
+                }
+
+                if (/^(bye|goodbye|see you|see ya|goodnight|good night|later|farewell)\b/i.test(lower)) {
+                    return pick([
+                        'Goodbye! Everything we discussed stays saved right here on this device.',
+                        'See you! Your memory and training are stored locally — I\'ll pick up where we left off.',
+                        'Take care! Ping me anytime, by text or voice.'
+                    ]);
+                }
+
+                if (/\b(thanks|thank you|thx|appreciate)\b/i.test(lower)) {
+                    return pick([
+                        "You're welcome! Anything else on your plate?",
+                        'Happy to help. What\'s next?',
+                        'Anytime — that\'s what I\'m here for.'
+                    ]);
+                }
+
+                if (/\b(how are you|how do you feel|are you ok|you good)\b/i.test(lower)) {
+                    return pick([
+                        'Running great — ' + this.knowledge.length + ' learned answers, ' + this.memoryEntries.length + ' memories, all local. How about you?',
+                        "I'm sharp and getting sharper every time you teach me. What are we working on?"
+                    ]);
+                }
+
+                if (/^(who are you|what are you|what can you do|help|commands|capabilities|features)\b/i.test(lower)) {
+                    return "I'm your local Emergency Profit AI. Here's what I can do:\n" +
+                        "• Answer questions from what you've taught me (🎓 Train tab, or \"remember that X is Y\")\n" +
+                        "• Remember facts and notes in Memory, per project\n" +
+                        "• Do quick math — try \"1250 * 48\"\n" +
+                        "• Learn from feedback: hit 👎 under an answer and tell me the right one\n" +
+                        "• Speak answers aloud (🔊 Voice button) and take voice input (🎤 mic)\n" +
+                        "• Recall past conversations when you ask about similar topics";
+                }
+
+                if (/\b(what time|time is it|current time)\b/i.test(lower)) {
+                    return 'It\'s ' + new Date().toLocaleTimeString() + ' on your device.';
+                }
+
+                if (/\b(what.s the date|today.s date|what day is it|what day is today)\b/i.test(lower)) {
+                    return 'Today is ' + new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + '.';
+                }
+
+                if (/\b(stats|statistics|how (many|much) (do you|have you)|what do you know|your (memory|knowledge|brain))\b/i.test(lower)) {
+                    const topics = this.knowledge.slice(-3).map(k => '"' + k.q + '"').join(', ');
+                    return "Here's my current brain: " + this.conversations.length + " conversations, " +
+                        this.knowledge.length + " learned answers, " + this.memoryEntries.length + " memory entries, " +
+                        Object.keys(this.projects).length + " projects." +
+                        (topics ? ' Recently learned: ' + topics + '.' : ' Teach me with "remember that X is Y" to grow this.');
+                }
+
+                if (project && this.decisionTree[project]) {
+                    for (const entry of this.decisionTree[project]) {
+                        if (entry.query.toLowerCase() === lower) {
+                            return entry.response;
+                        }
+                    }
+                }
+
+                const answer = this.lookupKnowledge(q, project);
+                if (answer) return answer;
+
+                const similar = this.findSimilar(q, 1, 0.4);
+                if (similar.length) {
+                    const s = similar[0].entry;
+                    return pick([
+                        'You asked something like "' + s.user.substring(0, 60) + '" before, and I said: ' + s.ai,
+                        'From our history (' + s.user.substring(0, 50) + '): ' + s.ai
+                    ]);
+                }
+
+                if (project && this.projects[project] !== undefined) {
+                    return 'I see you\'re in project "' + project + '". I don\'t have an answer for that yet — teach me with "remember that ' +
+                        this.extractSubject(q).substring(0, 40) + ' is ..." and I\'ll nail it next time.';
+                }
+
+                const assoc = this.markovGenerate(tokenize(q).pop());
+                if (assoc && Math.random() < 0.4) {
+                    return "I don't have a solid answer yet. The closest pattern I've picked up from our chats is around \"" + assoc + "\" — teach me the real answer with \"remember that ... is ...\".";
+                }
+
+                return pick([
+                    "I don't know that one yet — but I'm built to learn. Teach me with \"remember that X is Y\", use the 🎓 Train section, or hit 👎 on answers I get wrong.",
+                    "That's outside what I've learned so far. Give me the answer once (🎓 Train tab) and I'll remember it forever.",
+                    "Hmm, no match in my knowledge, memory, or history. Want to train me? Just say \"remember that " + (this.extractSubject(q).substring(0, 40) || 'this') + " is ...\"."
+                ]);
+            }
+
+            saveConversation(userMsg, aiMsg, project = null) {
+                const id = ++this.convSeq;
+                this.conversations.push({
+                    id, user: userMsg, ai: aiMsg, project,
+                    session: this.currentSession,
+                    timestamp: new Date().toISOString()
+                });
+                this.knnMemory.push({ user: userMsg, ai: aiMsg, project, weight: 1 });
+                this.updateMarkov(userMsg);
+                this.updateMarkov(aiMsg);
+                if (project) {
+                    if (!this.decisionTree[project]) this.decisionTree[project] = [];
+                    this.decisionTree[project].push({ query: userMsg, response: aiMsg, timestamp: new Date().toISOString() });
+                }
+                this.saveData();
+                return id;
+            }
+
+            createProject(name, description = '') {
+                this.projects[name] = description;
+                this.saveData();
+                this.updateProjectSelect();
+                return name;
+            }
+
+            saveMemory(content, project = null) {
+                this.memoryEntries.push({ content, project, timestamp: new Date().toISOString() });
+                this.saveData();
+                renderMemory();
+            }
+
+            updateProjectSelect() {
+                const select = document.getElementById('project-select');
+                const projects = Object.keys(this.projects);
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">No Project</option>';
+                projects.forEach(p => {
+                    const option = document.createElement('option');
+                    option.value = p;
+                    option.textContent = p;
+                    select.appendChild(option);
+                });
+                select.value = currentValue;
+            }
+        }
+
+        // ===== INITIALIZE =====
+        const ai = new EmergencyAI();
+        Voice.init();
+
+        // ===== CHAT FUNCTIONS =====
+        function sendMessage() {
+            const query = document.getElementById('query').value.trim();
+            const project = document.getElementById('project-select').value;
+            const sendBtn = document.getElementById('send-btn');
+
+            if (!query) return;
+
+            document.getElementById('query').disabled = true;
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<span class="loading"></span>';
+
+            addMessage(query, 'user', true);
+            document.getElementById('query').value = '';
+
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message ai';
+            typingDiv.innerHTML = '<span class="typing-indicator"><span></span><span></span><span></span></span>';
+            document.getElementById('messages').appendChild(typingDiv);
+            document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+
+            setTimeout(() => {
+                let response;
+                try {
+                    response = ai.generateResponse(query, project || null);
+                } catch (err) {
+                    console.error(err);
+                    response = 'Something went wrong generating a response — check the console. Your data is safe.';
+                }
+                typingDiv.remove();
+
+                const div = addMessage(response, 'ai');
+                const cid = ai.saveConversation(query, response, project || null);
+                attachFeedback(div, cid);
+
+                document.getElementById('query').disabled = false;
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Send';
+                document.getElementById('query').focus();
+            }, 400);
+        }
+
+        function addMessage(text, type, silent = false) {
+            const messages = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = 'message ' + type;
+            div.textContent = text;
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+            if (type === 'ai' && !silent) Voice.speak(text);
+            return div;
+        }
+
+        function attachFeedback(div, cid) {
+            const actions = document.createElement('div');
+            actions.className = 'msg-actions';
+            const up = document.createElement('button');
+            up.textContent = '👍';
+            up.title = 'Good answer';
+            up.onclick = () => rateMessage(cid, true);
+            const down = document.createElement('button');
+            down.textContent = '👎';
+            down.title = 'Wrong answer — teach me';
+            down.onclick = () => rateMessage(cid, false);
+            actions.appendChild(up);
+            actions.appendChild(down);
+            div.appendChild(actions);
+        }
+
+        function rateMessage(cid, good) {
+            const conv = ai.conversations.find(c => c.id === cid);
+            if (!conv) return;
+            if (good) {
+                ai.reinforce(conv);
+                addMessage('Thanks! I\'ll prioritize that answer for similar questions.', 'ai', true);
+            } else {
+                const better = prompt('What should I have said to: "' + conv.user + '"?');
+                if (better && better.trim()) {
+                    ai.learnCorrection(conv.user, better.trim(), conv.project);
+                    addMessage('Learned! Next time you ask that, I\'ll say: "' + better.trim().substring(0, 100) + '"', 'ai', true);
+                }
+            }
+        }
+
+        function teachPair() {
+            const q = document.getElementById('train-q').value.trim();
+            const a = document.getElementById('train-a').value.trim();
+            const project = document.getElementById('project-select').value;
+            if (!q || !a) {
+                addMessage('Fill in both the question and the answer so I know what to learn.', 'ai', true);
+                return;
+            }
+            ai.learnCorrection(q, a, project || null);
+            document.getElementById('train-q').value = '';
+            document.getElementById('train-a').value = '';
+            addMessage('Learned! Ask me "' + q + '" and I\'ll answer: "' + a.substring(0, 100) + '"');
+            renderKnowledge();
+        }
+
+        function deleteKnowledge(index) {
+            ai.knowledge.splice(index, 1);
+            ai.saveData();
+            renderKnowledge();
+        }
+
+        function clearChat() {
+            if (!confirm('Clear the chat history and learned conversation patterns? Saved Memory and trained answers are kept.')) return;
+            document.getElementById('messages').innerHTML = '';
+            ai.conversations = [];
+            ai.knnMemory = [];
+            ai.markovChains = {};
+            ai.lastTopic = null;
+            ai.saveData();
+            addMessage("Chat cleared. Your trained answers and memory are still intact — I'm ready for new questions!", 'ai');
+        }
+
+        function createProject() {
+            const name = document.getElementById('new-project-name').value.trim();
+            if (!name) return;
+            ai.createProject(name);
+            document.getElementById('new-project-name').value = '';
+            addMessage('Project "' + name + '" created! Memories and training you save now will be tagged to it.', 'ai', true);
+        }
+
+        function addMemory() {
+            const content = document.getElementById('memory-content').value.trim();
+            const project = document.getElementById('project-select').value;
+            if (!content) return;
+            ai.saveMemory(content, project || null);
+            document.getElementById('memory-content').value = '';
+            addMessage('Memory saved: "' + content.substring(0, 50) + (content.length > 50 ? '...' : '"'), 'ai', true);
+        }
+
+        function copyMemory(content) {
+            const done = () => addMessage('Memory copied to clipboard!', 'ai', true);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(content).then(done).catch(() => fallbackCopy(content, done));
+            } else {
+                fallbackCopy(content, done);
+            }
+        }
+
+        function fallbackCopy(text, done) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); } catch (err) { addMessage('Copy failed — your browser blocked clipboard access.', 'ai', true); }
+            document.body.removeChild(ta);
+        }
+
+        function renderMemory() {
+            const list = document.getElementById('memory-list');
+            const entries = ai.memoryEntries.slice(0, 20);
+            if (!entries.length) {
+                list.innerHTML = '<p class="empty-note">No knowledge saved yet. Add some above, or say "remember that X is Y" in chat!</p>';
+                return;
+            }
+            list.innerHTML = entries.map((entry, index) => `
+                <div class="memory-item">
+                    <strong>${escapeHTML(entry.project || 'General')}</strong>: ${escapeHTML(entry.content.substring(0, 120))}${entry.content.length > 120 ? '...' : ''}
+                    <div class="memory-actions">
+                        <button data-content="${escapeHTML(entry.content)}" onclick="copyMemory(this.dataset.content)">Copy</button>
+                        <button onclick="deleteMemory(${index})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function deleteMemory(index) {
+            ai.memoryEntries.splice(index, 1);
+            ai.saveData();
+            renderMemory();
+        }
+
+        function renderKnowledge() {
+            const list = document.getElementById('knowledge-list');
+            const entries = ai.knowledge.slice(0, 20);
+            if (!entries.length) {
+                list.innerHTML = '<p class="empty-note">No trained answers yet. Teach me above and I\'ll never forget.</p>';
+                return;
+            }
+            list.innerHTML = entries.map((entry, index) => `
+                <div class="knowledge-item">
+                    <strong>Q:</strong> ${escapeHTML(entry.q)}<br>
+                    <strong>A:</strong> ${escapeHTML(entry.a)}${entry.project ? ' <em>(' + escapeHTML(entry.project) + ')</em>' : ''}
+                    <div class="memory-actions">
+                        <button onclick="deleteKnowledge(${index})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function exportData() {
+            const data = localStorage.getItem('emergency_ai_data');
+            if (!data) {
+                addMessage('No data to export', 'ai', true);
+                return;
+            }
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'emergency_ai_backup_' + new Date().toISOString().split('T')[0] + '.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            addMessage('Data exported! Download should start automatically.', 'ai', true);
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light');
+        }
+
+        // ===== INITIALIZE UI =====
+        ai.updateProjectSelect();
+        renderMemory();
+        renderKnowledge();
+        addMessage("Hello! I'm your Emergency Profit AI Assistant — 100% local and private, and now I actually learn. Teach me with \"remember that X is Y\" or the 🎓 Train section, correct me with 👎, and tap 🔊 Voice (or 🎤) if you'd rather talk than type.", 'ai', true);
+
+        document.getElementById('query').focus();
+    </script>
+</body>
+</html>
