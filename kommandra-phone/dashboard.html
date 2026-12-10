@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOMMANDRA - Local AI</title>
+<style>
+:root {
+    --primary: #7c3aed;
+    --primary-dark: #5b21b6;
+    --bg-dark: #0f172a;
+    --bg-darker: #020617;
+    --bg-card: #1e293b;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --border-color: #334155;
+    --good: #22c55e;
+    --bad: #ef4444;
+    --warn: #f59e0b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: var(--bg-darker);
+    color: var(--text-primary);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+.header {
+    background: var(--primary);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    flex-wrap: wrap;
+}
+.logo-icon {
+    width: 38px; height: 38px;
+    background: white; color: var(--primary);
+    border-radius: 50%; display: flex;
+    align-items: center; justify-content: center;
+    font-weight: bold;
+}
+.logo { font-size: 1.3rem; font-weight: 700; }
+.badge {
+    font-size: 0.7rem; padding: 3px 8px; border-radius: 10px;
+    background: rgba(255,255,255,0.2); color: white;
+}
+.badge.gguf { background: #22c55e; color: #052e16; }
+.badge.local { background: rgba(255,255,255,0.25); }
+.nav-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.nav-btn {
+    padding: 7px 14px; background: rgba(255,255,255,0.1);
+    border: none; border-radius: 6px; color: white;
+    cursor: pointer; font-size: 0.88rem;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.22); }
+.nav-btn.active { background: white; color: var(--primary); }
+.main-content { flex: 1; padding: 18px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+.view { flex: 1; display: none; flex-direction: column; gap: 14px; overflow: hidden; }
+.view.active { display: flex; }
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+}
+.chat-container { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.chat-header { padding: 12px 18px; background: var(--bg-darker); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chat-header select, .chat-header input {
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    color: var(--text-primary); border-radius: 6px; padding: 5px 8px; font-size: 0.85rem;
+}
+.chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.message { max-width: 80%; padding: 12px 16px; border-radius: 12px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
+.message.user { align-self: flex-end; background: var(--primary); color: white; border-bottom-right-radius: 0; }
+.message.ai { align-self: flex-start; background: var(--bg-darker); border: 1px solid var(--border-color); border-bottom-left-radius: 0; }
+.message.system { align-self: center; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 0.82rem; color: var(--text-secondary); padding: 8px 14px; border-radius: 20px; white-space: normal; }
+.msg-src { font-size: 0.7rem; color: var(--text-secondary); margin-top: 6px; }
+.feedback { display: flex; gap: 8px; margin-top: 8px; }
+.feedback-btn { padding: 4px 10px; background: var(--bg-card); border: none; border-radius: 5px; color: var(--text-secondary); cursor: pointer; font-size: 0.8rem; }
+.feedback-btn:hover { background: var(--primary); color: white; }
+.chat-input-container { padding: 16px; background: var(--bg-darker); border-top: 1px solid var(--border-color); display: flex; gap: 12px; align-items: flex-end; }
+.chat-input { flex: 1; padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1rem; resize: none; min-height: 44px; max-height: 200px; font-family: inherit; }
+.chat-input:focus { outline: none; border-color: var(--primary); }
+.send-btn { padding: 12px 24px; background: var(--primary); border: none; border-radius: 8px; color: white; cursor: pointer; font-size: 1rem; }
+.send-btn:hover { background: var(--primary-dark); }
+.send-btn:disabled { background: var(--bg-card); cursor: not-allowed; }
+.typing-indicator { display: flex; gap: 5px; padding: 14px; background: var(--bg-darker); border-radius: 12px; border: 1px solid var(--border-color); align-self: flex-start; }
+.typing-dot { width: 8px; height: 8px; background: var(--text-secondary); border-radius: 50%; animation: bounce 1.4s infinite ease-in-out; }
+.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+@keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+.stats-panel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.stat-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 16px; text-align: center; }
+.stat-value { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+.stat-label { font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; margin-top: 4px; }
+
+.section-title { font-weight: 600; padding: 12px 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.scroll-list { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.memory-item, .model-item { background: var(--bg-darker); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; font-size: 0.88rem; }
+.memory-item .q { color: var(--text-primary); font-weight: 600; }
+.memory-item .a { color: var(--text-secondary); margin-top: 4px; }
+.memory-item .meta, .model-item .meta { font-size: 0.72rem; color: var(--text-secondary); margin-top: 6px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.pill { padding: 2px 8px; border-radius: 10px; background: var(--bg-card); font-size: 0.7rem; }
+.pill.active { background: var(--good); color: #052e16; }
+button.small { padding: 4px 10px; font-size: 0.75rem; background: var(--bg-card); color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; }
+button.small:hover { border-color: var(--primary); color: white; }
+button.small.danger:hover { border-color: var(--bad); color: var(--bad); }
+button.small.primary { background: var(--primary); color: white; border: none; }
+
+.dropzone {
+    border: 2px dashed var(--border-color); border-radius: 12px;
+    padding: 34px; text-align: center; color: var(--text-secondary);
+    cursor: pointer; transition: border-color 0.2s;
+}
+.dropzone.dragover { border-color: var(--primary); color: var(--text-primary); }
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.settings-group { background: var(--bg-darker); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }
+.settings-rows { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.85rem; }
+.setting-row label { color: var(--text-secondary); flex: 1; }
+.setting-row input[type="text"], .setting-row input[type="number"], .setting-row select, .setting-row textarea {
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    color: var(--text-primary); border-radius: 6px; padding: 6px 8px;
+    font-size: 0.85rem; width: 170px; font-family: inherit;
+}
+.setting-row textarea { width: 100%; min-height: 70px; resize: vertical; }
+.setting-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
+.setting-wide { flex-direction: column; align-items: stretch; }
+.settings-footer { display: flex; gap: 10px; padding: 0 2px; flex-wrap: wrap; }
+
+.overlay {
+    position: fixed; inset: 0; background: rgba(2,6,23,0.9);
+    display: none; align-items: center; justify-content: center; z-index: 1000;
+}
+.overlay.active { display: flex; }
+.wizard {
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    border-radius: 16px; padding: 30px; width: min(620px, 92vw);
+    max-height: 90vh; overflow-y: auto;
+}
+.wizard h2 { margin-bottom: 6px; }
+.wizard .sub { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 20px; }
+.wizard-step { display: none; }
+.wizard-step.active { display: block; }
+.wizard-nav { display: flex; justify-content: space-between; margin-top: 24px; gap: 10px; }
+.btn {
+    padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer;
+    background: var(--primary); color: white; font-size: 0.95rem;
+}
+.btn.secondary { background: var(--bg-darker); border: 1px solid var(--border-color); color: var(--text-secondary); }
+.btn:hover { filter: brightness(1.1); }
+.btn.danger { background: var(--bad); }
+.welcome-message { text-align: center; padding: 40px 20px; color: var(--text-secondary); }
+.welcome-icon { width: 80px; height: 80px; background: linear-gradient(135deg, var(--primary), #ec4899); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 2.5rem; }
+.welcome-title { font-size: 1.5rem; font-weight: 600; color: var(--text-primary); margin-bottom: 10px; }
+.notification {
+    position: fixed; bottom: 20px; right: 20px; background: var(--bg-card);
+    border: 1px solid var(--border-color); border-radius: 10px; padding: 15px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5); z-index: 2000; display: none; max-width: 350px;
+    font-size: 0.9rem;
+}
+.notification.active { display: block; animation: slideIn 0.3s ease; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(100px); } to { opacity: 1; transform: translateX(0); } }
+@media (max-width: 768px) {
+    .stats-panel { grid-template-columns: repeat(2, 1fr); }
+    .message { max-width: 92%; }
+    .setting-row { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<header class="header">
+    <div class="logo-icon">K</div>
+    <span class="logo" id="brandName">KOMMANDRA</span>
+    <span class="badge local" id="backendBadge">checking…</span>
+    <div class="nav-buttons">
+        <button class="nav-btn active" data-tab="chat">Chat</button>
+        <button class="nav-btn" data-tab="models">Models</button>
+        <button class="nav-btn" data-tab="memory">Memory</button>
+        <button class="nav-btn" data-tab="stats">Stats</button>
+        <button class="nav-btn" data-tab="settings">Settings</button>
+        <button class="nav-btn" id="logoutBtn" title="Sign out">Sign out</button>
+    </div>
+</header>
+
+<main class="main-content">
+
+    <!-- CHAT -->
+    <section class="view active" id="view-chat">
+        <div class="card chat-container">
+            <div class="chat-header">
+                <strong>Chat</strong>
+                <label style="font-size:0.8rem;color:var(--text-secondary)">Project</label>
+                <select id="projectSelect"></select>
+                <input id="newProjectInput" placeholder="new project…" style="width:130px">
+                <button class="small" id="addProjectBtn">+</button>
+                <button class="small danger" id="deleteProjectBtn" style="margin-left:auto">Delete project</button>
+            </div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-container">
+                <textarea class="chat-input" id="chatInput" placeholder="Type your message… (Ctrl+Enter to send)" rows="1"></textarea>
+                <button class="send-btn" id="sendBtn">Send</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODELS -->
+    <section class="view" id="view-models">
+        <div class="card" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+            <div class="section-title">
+                .gguf Models
+                <span class="badge" id="llamaStatus">…</span>
+                <span style="margin-left:auto;font-size:0.78rem;color:var(--text-secondary)" id="modelsDirLabel"></span>
+            </div>
+            <div class="scroll-list">
+                <div class="dropzone" id="dropzone">
+                    <strong>Drop .gguf file here</strong><br>
+                    or click to browse — uploaded models appear below, then hit “Activate”.
+                </div>
+                <input type="file" id="fileInput" accept=".gguf" style="display:none">
+                <div id="uploadProgress" style="display:none;font-size:0.85rem;color:var(--text-secondary)">Uploading…</div>
+                <div id="modelList"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MEMORY -->
+    <section class="view" id="view-memory">
+        <div class="card" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+            <div class="section-title">
+                Memories
+                <button class="small" id="refreshMemBtn">Refresh</button>
+                <button class="small" id="exportBtn">Export all data</button>
+                <button class="small danger" id="clearMemBtn" style="margin-left:auto">Clear all memories</button>
+            </div>
+            <div class="scroll-list" id="memoryList"></div>
+        </div>
+    </section>
+
+    <!-- STATS -->
+    <section class="view" id="view-stats">
+        <div class="stats-panel" id="statsPanel"></div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+            <div class="section-title">Recent conversations</div>
+            <div class="scroll-list" id="historyList"></div>
+        </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+        <div class="settings-grid" id="settingsGrid"></div>
+        <div class="settings-footer">
+            <button class="btn" id="saveSettingsBtn">Save settings</button>
+            <button class="btn secondary" id="reloadSettingsBtn">Discard changes</button>
+            <button class="btn secondary" id="passwordBtn">Set / change password</button>
+            <button class="btn danger" id="factoryResetBtn" style="margin-left:auto">Factory reset</button>
+        </div>
+    </section>
+</main>
+
+<!-- VIBE INDUCTION WIZARD -->
+<div class="overlay" id="wizardOverlay">
+    <div class="wizard">
+        <h2>⚡ Vibe Induction</h2>
+        <div class="sub">First-run setup — tune it now or skip and change everything later in Settings.</div>
+
+        <div class="wizard-step active" data-step="0">
+            <h3 style="margin-bottom:12px">Name your agent</h3>
+            <div class="setting-row"><label>Agent name</label><input type="text" id="wzName" value="KOMMANDRA"></div>
+            <div class="setting-row"><label>Tagline</label><input type="text" id="wzTagline" value="Your private, local AI agent with real learning"></div>
+            <div class="setting-row" style="margin-top:10px"><label>Vibe / personality</label>
+                <select id="wzStyle">
+                    <option value="helpful">Helpful</option>
+                    <option value="concise">Concise</option>
+                    <option value="creative">Creative</option>
+                    <option value="technical">Technical</option>
+                    <option value="casual">Casual</option>
+                    <option value="custom">Custom (system prompt)</option>
+                </select>
+            </div>
+            <div class="setting-row setting-wide" style="margin-top:10px">
+                <label>System prompt (extra instructions — fully yours)</label>
+                <textarea id="wzSystemPrompt" placeholder="e.g. Always answer in bullet points. Focus on my projects. Never mention…"></textarea>
+            </div>
+        </div>
+
+        <div class="wizard-step" data-step="1">
+            <h3 style="margin-bottom:12px">Add a .gguf brain (optional)</h3>
+            <p style="color:var(--text-secondary);font-size:0.88rem;margin-bottom:14px">
+                Upload any GGUF model to think with a real local LLM (requires
+                <code>pip install llama-cpp-python</code>). Without one, KOMMANDRA runs its
+                built-in learning brain: k-NN memory, Markov patterns and feedback-based
+                reinforcement. You can add a model any time in the Models tab.
+            </p>
+            <div class="dropzone" id="wzDropzone">Drop .gguf here or click to browse</div>
+            <input type="file" id="wzFileInput" accept=".gguf" style="display:none">
+            <div id="wzUploadStatus" style="font-size:0.85rem;color:var(--text-secondary);margin-top:10px"></div>
+            <label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-size:0.88rem">
+                <input type="checkbox" id="wzLearnOn" checked> Learn from every conversation automatically
+            </label>
+        </div>
+
+        <div class="wizard-step" data-step="2">
+            <h3 style="margin-bottom:12px">Ready ✅</h3>
+            <p style="color:var(--text-secondary);font-size:0.9rem">
+                Everything runs on your machine — no accounts, no internet calls, no data leaving this folder.
+                You can rewire every knob later in <strong>Settings</strong>, manage memories in
+                <strong>Memory</strong>, and swap models in <strong>Models</strong>.
+            </p>
+        </div>
+
+        <div class="wizard-nav">
+            <button class="btn secondary" id="wzSkip">Skip setup</button>
+            <div style="display:flex;gap:10px">
+                <button class="btn secondary" id="wzBack" style="display:none">Back</button>
+                <button class="btn" id="wzNext">Next</button>
+                <button class="btn" id="wzFinish" style="display:none">Finish</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="notification" id="notification"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const state = {
+    settings: null,
+    project: localStorage.getItem('KOMMANDRA_PROJECT') || 'default',
+    pendingWizardModel: null
+};
+
+// ------------------------------------------------------------ helpers
+function esc(text) {
+    const div = document.createElement('div');
+    div.textContent = text == null ? '' : String(text);
+    return div.innerHTML;
+}
+function notify(title, message) {
+    const el = $('notification');
+    el.innerHTML = `<strong>${esc(title)}</strong><br>${esc(message)}`;
+    el.classList.add('active');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('active'), 5000);
+}
+async function api(path, opts = {}) {
+    const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json', 'X-Kommandra': '1' },
+        ...opts,
+        body: opts.body && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body
+    });
+    if (res.status === 401) {
+        location.href = '/login?name=' + encodeURIComponent(state.settings?.agent?.name || 'KOMMANDRA');
+        throw new Error('Sign-in required');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+}
+function fmtSize(bytes) {
+    if (bytes > 1024 ** 3) return (bytes / 1024 ** 3).toFixed(2) + ' GB';
+    if (bytes > 1024 ** 2) return (bytes / 1024 ** 2).toFixed(1) + ' MB';
+    return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+}
+
+// ------------------------------------------------------------ tabs
+document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+function switchTab(tab) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    $(`view-${tab}`).classList.add('active');
+    if (tab === 'models') loadModels();
+    if (tab === 'memory') loadMemories();
+    if (tab === 'stats') loadStats();
+    if (tab === 'settings') renderSettings();
+}
+
+// ------------------------------------------------------------ chat
+async function loadProjects() {
+    const { projects } = await api('/api/projects');
+    const sel = $('projectSelect');
+    sel.innerHTML = projects.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+    if (![...sel.options].some(o => o.value === state.project) && sel.options.length) {
+        state.project = sel.options[0].value;
+    }
+    sel.value = state.project;
+    localStorage.setItem('KOMMANDRA_PROJECT', state.project);
+}
+$('projectSelect').addEventListener('change', e => {
+    state.project = e.target.value;
+    localStorage.setItem('KOMMANDRA_PROJECT', state.project);
+    loadHistory();
+});
+$('addProjectBtn').addEventListener('click', async () => {
+    const name = $('newProjectInput').value.trim();
+    if (!name) return;
+    await api('/api/projects/create', { method: 'POST', body: { name } });
+    $('newProjectInput').value = '';
+    state.project = name;
+    await loadProjects();
+    loadHistory();
+    notify('Project created', name);
+});
+$('deleteProjectBtn').addEventListener('click', async () => {
+    if (!confirm(`Delete project "${state.project}" and all its memories?`)) return;
+    await api('/api/projects/delete', { method: 'POST', body: { name: state.project } });
+    state.project = 'default';
+    await loadProjects();
+    loadHistory();
+});
+
+function addMessage(sender, content, source) {
+    const wrap = document.createElement('div');
+    wrap.className = `message ${sender}`;
+    wrap.textContent = content;
+    if (sender === 'ai') {
+        const src = document.createElement('div');
+        src.className = 'msg-src';
+        src.textContent = source ? `source: ${source}` : '';
+        wrap.appendChild(src);
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        const good = document.createElement('button');
+        good.className = 'feedback-btn'; good.textContent = '👍';
+        good.onclick = () => sendFeedback(content, 'good', good);
+        const bad = document.createElement('button');
+        bad.className = 'feedback-btn'; bad.textContent = '👎';
+        bad.onclick = () => sendFeedback(content, 'bad', bad);
+        fb.append(good, bad);
+        wrap.appendChild(fb);
+    }
+    $('chatMessages').appendChild(wrap);
+    $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+}
+async function sendFeedback(content, kind, btn) {
+    btn.textContent = '…';
+    try {
+        const r = await api('/api/feedback', { method: 'POST', body: { message_key: content.slice(0, 120), kind } });
+        btn.textContent = kind === 'good' ? '👍 saved' : '👎 noted';
+        notify('Feedback applied', kind === 'good' ? 'Memory reinforced.' : 'Memory down-weighted (auto-forgets below threshold).');
+    } catch (e) { btn.textContent = '✗'; notify('Feedback failed', e.message); }
+}
+async function sendMessage() {
+    const input = $('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+    $('sendBtn').disabled = true;
+    addMessage('user', text);
+    input.value = ''; input.style.height = 'auto';
+    const typing = document.createElement('div');
+    typing.className = 'typing-indicator';
+    typing.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+    $('chatMessages').appendChild(typing);
+    $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+    try {
+        const r = await api('/api/chat', { method: 'POST', body: { message: text, project: state.project } });
+        typing.remove();
+        addMessage('ai', r.text, `${r.source} · ${r.elapsed_ms}ms`);
+        refreshBadges();
+    } catch (e) {
+        typing.remove();
+        addMessage('system', `Error: ${e.message}`);
+    } finally { $('sendBtn').disabled = false; input.focus(); }
+}
+$('sendBtn').addEventListener('click', sendMessage);
+$('chatInput').addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); sendMessage(); }
+    if (e.key === 'Escape') { e.target.value = ''; e.target.style.height = 'auto'; }
+});
+$('chatInput').addEventListener('input', e => {
+    e.target.style.height = 'auto';
+    e.target.style.height = Math.min(e.target.scrollHeight, 200) + 'px';
+});
+async function loadHistory() {
+    const { history } = await api(`/api/conversations?project=${encodeURIComponent(state.project)}&limit=30`);
+    const box = $('chatMessages');
+    box.innerHTML = '';
+    if (!history.length) {
+        const sys = document.createElement('div');
+        sys.className = 'message system';
+        sys.textContent = `New project "${state.project}" — everything you say here stays in this project's context.`;
+        box.appendChild(sys);
+        return;
+    }
+    history.reverse().forEach(h => { addMessage('user', h.user); addMessage('ai', h.ai, h.source); });
+}
+
+// ------------------------------------------------------------ models
+function wireDropzone(zone, input, onFile) {
+    zone.addEventListener('click', () => input.click());
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+    zone.addEventListener('drop', e => {
+        e.preventDefault(); zone.classList.remove('dragover');
+        if (e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]);
+    });
+    input.addEventListener('change', () => { if (input.files[0]) onFile(input.files[0]); });
+}
+async function uploadModel(file, statusEl, then) {
+    if (!file.name.toLowerCase().endsWith('.gguf')) {
+        notify('Wrong file type', 'Only .gguf models are supported.'); return;
+    }
+    statusEl.textContent = `Uploading ${file.name} (${fmtSize(file.size)})…`;
+    try {
+        const res = await fetch(`/api/models/upload?filename=${encodeURIComponent(file.name)}`, {
+            method: 'POST', headers: { 'X-Kommandra': '1' }, body: file
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Upload failed');
+        statusEl.textContent = `✅ ${data.name} uploaded (${fmtSize(data.size_bytes)})`;
+        notify('Model uploaded', data.name);
+        loadModels();
+        if (then) then(data.name);
+    } catch (e) {
+        statusEl.textContent = `❌ ${e.message}`;
+        notify('Upload failed', e.message);
+    }
+}
+wireDropzone($('dropzone'), $('fileInput'), f => uploadModel(f, $('uploadProgress')));
+async function loadModels() {
+    const data = await api('/api/models');
+    const list = $('modelList');
+    $('llamaStatus').textContent = data.llama_cpp_installed ? 'llama.cpp ready' : 'llama.cpp not installed';
+    $('llamaStatus').className = 'badge ' + (data.llama_cpp_installed ? 'gguf' : 'local');
+    $('modelsDirLabel').textContent = data.models_dir;
+    if (!data.models.length) {
+        list.innerHTML = '<div class="memory-item" style="color:var(--text-secondary)">No models yet. Upload a .gguf above, or keep using the built-in learning brain.</div>';
+        return;
+    }
+    list.innerHTML = '';
+    data.models.forEach(m => {
+        const item = document.createElement('div');
+        item.className = 'model-item';
+        item.innerHTML = `
+            <strong>${esc(m.name)}</strong>
+            ${m.active ? '<span class="pill active">ACTIVE</span>' : ''}
+            <div class="meta">
+                <span>${m.size_mb} MB</span>
+                <button class="small primary" data-act="activate">Activate</button>
+                <button class="small danger" data-act="delete">Delete</button>
+            </div>`;
+        item.querySelector('[data-act="activate"]').onclick = async () => {
+            try {
+                await api('/api/models/activate', { method: 'POST', body: { name: m.name } });
+                notify('Model active', m.name);
+                loadModels(); refreshBadges();
+            } catch (e) { notify('Activation failed', e.message); }
+        };
+        item.querySelector('[data-act="delete"]').onclick = async () => {
+            if (!confirm(`Delete ${m.name}?`)) return;
+            await api('/api/models/delete', { method: 'POST', body: { name: m.name } });
+            loadModels(); refreshBadges();
+        };
+        list.appendChild(item);
+    });
+}
+
+// ------------------------------------------------------------ memory
+async function loadMemories() {
+    const { memories } = await api('/api/memories?limit=200');
+    const list = $('memoryList');
+    if (!memories.length) {
+        list.innerHTML = '<div class="memory-item" style="color:var(--text-secondary)">No memories yet — chat with your agent and it learns automatically (toggle in Settings → Learning).</div>';
+        return;
+    }
+    list.innerHTML = '';
+    memories.forEach(m => {
+        const item = document.createElement('div');
+        item.className = 'memory-item';
+        item.innerHTML = `
+            <div class="q">${esc(m.query)}</div>
+            <div class="a">${esc(m.response)}</div>
+            <div class="meta">
+                <span class="pill">weight ${Number(m.weight).toFixed(2)}</span>
+                <span class="pill">used ${m.uses}×</span>
+                ${m.project ? `<span class="pill">${esc(m.project)}</span>` : ''}
+                <span>${esc(m.timestamp)}</span>
+                <button class="small danger" style="margin-left:auto">Forget</button>
+            </div>`;
+        item.querySelector('button').onclick = async () => {
+            await api('/api/memories/delete', { method: 'POST', body: { id: m.id } });
+            loadMemories();
+        };
+        list.appendChild(item);
+    });
+}
+$('refreshMemBtn').onclick = loadMemories;
+$('clearMemBtn').onclick = async () => {
+    if (!confirm('Forget ALL memories? Conversations stay; settings stay.')) return;
+    await api('/api/memories/clear', { method: 'POST' });
+    loadMemories(); notify('Memories cleared', 'Your agent starts learning fresh.');
+};
+$('exportBtn').onclick = () => { window.location.href = '/api/export'; };
+
+// ------------------------------------------------------------ stats
+async function loadStats() {
+    const [s, h] = await Promise.all([api('/api/stats'), api('/api/conversations?limit=20')]);
+    const cards = [
+        ['Memories', s.total_memories],
+        ['Messages', s.total_conversations],
+        ['Learning', s.learning_score + '%'],
+        ['Storage', fmtSize(s.db_size_bytes)],
+        ['Markov transitions', s.markov_transitions],
+        ['Projects', s.projects],
+        ['👍 Feedback', s.feedback_good],
+        ['👎 Feedback', s.feedback_bad]
+    ];
+    $('statsPanel').innerHTML = cards.map(([label, value]) =>
+        `<div class="stat-card"><div class="stat-value">${esc(value)}</div><div class="stat-label">${esc(label)}</div></div>`
+    ).join('');
+    const list = $('historyList');
+    list.innerHTML = h.history.length ? '' : '<div class="memory-item" style="color:var(--text-secondary)">Nothing yet.</div>';
+    h.history.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'memory-item';
+        item.innerHTML = `<div class="q">${esc(c.user)}</div><div class="a">${esc(c.ai)}</div>
+            <div class="meta"><span class="pill">${esc(c.project || 'default')}</span><span>${esc(c.timestamp)}</span></div>`;
+        list.appendChild(item);
+    });
+}
+
+// ------------------------------------------------------------ settings
+const SETTING_SCHEMA = [
+    { group: 'Agent', path: 'agent', rows: [
+        ['name', 'text', 'Name'], ['tagline', 'text', 'Tagline'],
+        ['style', 'select', 'Vibe', ['helpful', 'concise', 'creative', 'technical', 'casual', 'custom']],
+        ['use_emojis', 'bool', 'Emojis in fallback replies'],
+    ]},
+    { group: 'Model (.gguf)', path: 'model', rows: [
+        ['backend', 'text', 'Backend (auto)'], ['n_ctx', 'number', 'Context size'],
+        ['n_threads', 'number', 'Threads (0=auto)'], ['n_gpu_layers', 'number', 'GPU layers (-1=auto)'],
+        ['n_batch', 'number', 'Batch size'], ['temperature', 'number', 'Temperature'],
+        ['top_p', 'number', 'Top-p'], ['top_k', 'number', 'Top-k'],
+        ['repeat_penalty', 'number', 'Repeat penalty'], ['max_tokens', 'number', 'Max new tokens'],
+        ['verbose', 'bool', 'Verbose llama.cpp logs'],
+    ]},
+    { group: 'Learning', path: 'learning', rows: [
+        ['enabled', 'bool', 'Learning master switch'], ['auto_learn', 'bool', 'Auto-learn every chat'],
+        ['knn_enabled', 'bool', 'k-NN memory recall'], ['knn_k', 'number', 'k-NN k'],
+        ['knn_threshold', 'number', 'k-NN min similarity'], ['context_memories', 'number', 'Memories injected into LLM prompt'],
+        ['markov_enabled', 'bool', 'Markov pattern generation'], ['markov_order', 'number', 'Markov order'],
+        ['markov_max_words', 'number', 'Markov max words'], ['reinforcement_enabled', 'bool', 'Feedback reinforcement'],
+        ['good_weight', 'number', '👍 weight'], ['bad_weight', 'number', '👎 penalty'],
+        ['forget_below', 'number', 'Forget below weight'], ['max_memories', 'number', 'Max memories kept'],
+    ]},
+    { group: 'Server', path: 'server', rows: [
+        ['host', 'text', 'Host'], ['port', 'number', 'Port (restart to apply)'],
+    ]},
+    { group: 'UI', path: 'ui', rows: [
+        ['accent', 'text', 'Accent colour'], ['default_project', 'text', 'Default project'],
+    ]},
+    { group: 'System prompt (custom)', path: 'agent', rows: [
+        ['system_prompt', 'textarea', 'Full custom instructions — used with every style, and alone when Vibe = custom'],
+    ]},
+];
+function get(obj, path) { return path.split('.').reduce((o, k) => (o || {})[k], obj); }
+function setPath(obj, path, value) {
+    const keys = path.split('.');
+    let cur = obj;
+    keys.slice(0, -1).forEach(k => { cur[k] = cur[k] || {}; cur = cur[k]; });
+    cur[keys.at(-1)] = value;
+}
+function renderSettings() {
+    const grid = $('settingsGrid');
+    grid.innerHTML = '';
+    SETTING_SCHEMA.forEach(section => {
+        const group = document.createElement('div');
+        group.className = 'settings-group';
+        group.innerHTML = `<div class="section-title" style="padding:10px 14px">${esc(section.group)}</div>`;
+        const rows = document.createElement('div');
+        rows.className = 'settings-rows';
+        section.rows.forEach(([key, type, label, options]) => {
+            const value = get(state.settings, `${section.path}.${key}`);
+            const row = document.createElement('div');
+            row.className = 'setting-row' + (type === 'textarea' ? ' setting-wide' : '');
+            const lab = document.createElement('label');
+            lab.textContent = label;
+            row.appendChild(lab);
+            let input;
+            if (type === 'bool') {
+                input = document.createElement('input');
+                input.type = 'checkbox';
+                input.checked = !!value;
+            } else if (type === 'select') {
+                input = document.createElement('select');
+                options.forEach(o => {
+                    const opt = document.createElement('option');
+                    opt.value = o; opt.textContent = o;
+                    if (o === value) opt.selected = true;
+                    input.appendChild(opt);
+                });
+            } else if (type === 'textarea') {
+                input = document.createElement('textarea');
+                input.value = value == null ? '' : value;
+            } else {
+                input = document.createElement('input');
+                input.type = type;
+                if (type === 'number') input.step = 'any';
+                input.value = value == null ? '' : value;
+            }
+            input.dataset.path = `${section.path}.${key}`;
+            input.dataset.type = type;
+            row.appendChild(input);
+            rows.appendChild(row);
+        });
+        group.appendChild(rows);
+        grid.appendChild(group);
+    });
+}
+$('saveSettingsBtn').onclick = async () => {
+    const patch = {};
+    document.querySelectorAll('#settingsGrid [data-path]').forEach(input => {
+        let value;
+        if (input.dataset.type === 'bool') value = input.checked;
+        else if (input.dataset.type === 'number') value = input.value === '' ? 0 : Number(input.value);
+        else value = input.value;
+        setPath(patch, input.dataset.path, value);
+    });
+    try {
+        const r = await api('/api/settings', { method: 'POST', body: patch });
+        state.settings = r.settings;
+        applyTheme();
+        notify('Settings saved', 'Applied immediately (server host/port needs a restart).');
+        refreshBadges();
+    } catch (e) { notify('Save failed', e.message); }
+};
+$('reloadSettingsBtn').onclick = async () => {
+    state.settings = await api('/api/settings');
+    renderSettings();
+    notify('Discarded', 'Reverted to last saved settings.');
+};
+$('factoryResetBtn').onclick = async () => {
+    const keepModels = confirm('Factory reset.\n\nOK = keep uploaded models\nCancel = also delete models');
+    if (!confirm('This wipes memories, conversations, feedback and settings back to defaults. Continue?')) return;
+    await api('/api/factory-reset', { method: 'POST', body: { keep_models: keepModels, keep_settings: false } });
+    await boot();
+    notify('Factory reset done', 'KOMMANDRA is back to defaults.');
+    switchTab('chat');
+};
+$('logoutBtn').onclick = async () => {
+    try { await api('/api/security/logout', { method: 'POST', body: {} }); } catch (e) {}
+    location.href = '/login?name=' + encodeURIComponent(state.settings?.agent?.name || 'KOMMANDRA');
+};
+$('passwordBtn').onclick = async () => {
+    const current = prompt('Current password (leave empty if none is set yet):');
+    if (current === null) return;
+    const next = prompt('New password (min 8 characters). This protects the dashboard when it is reachable beyond this device:');
+    if (!next) return;
+    if (next.length < 8) return notify('Too short', 'Password must be at least 8 characters.');
+    try {
+        await api('/api/security/password', { method: 'POST', body: { current_password: current, new_password: next } });
+        notify('Password saved', 'Auth is ON — you will need this password next visit.');
+    } catch (e) { notify('Password change failed', e.message); }
+};
+
+// ------------------------------------------------------------ theme
+function applyTheme() {
+    const accent = state.settings?.ui?.accent;
+    if (accent && /^#[0-9a-fA-F]{6}$/.test(accent)) {
+        document.documentElement.style.setProperty('--primary', accent);
+        document.documentElement.style.setProperty('--primary-dark', accent + 'cc');
+    }
+    if (state.settings?.agent?.name) {
+        $('brandName').textContent = state.settings.agent.name;
+        document.title = `${state.settings.agent.name} - Local AI`;
+    }
+}
+
+// ------------------------------------------------------------ wizard
+let wzStep = 0;
+wireDropzone($('wzDropzone'), $('wzFileInput'),
+    f => uploadModel(f, $('wzUploadStatus'), name => { state.pendingWizardModel = name; }));
+function showWizardStep(i) {
+    wzStep = i;
+    document.querySelectorAll('.wizard-step').forEach(s => s.classList.toggle('active', +s.dataset.step === i));
+    $('wzBack').style.display = i > 0 ? '' : 'none';
+    $('wzNext').style.display = i < 2 ? '' : 'none';
+    $('wzFinish').style.display = i === 2 ? '' : 'none';
+}
+$('wzNext').onclick = () => showWizardStep(wzStep + 1);
+$('wzBack').onclick = () => showWizardStep(wzStep - 1);
+$('wzSkip').onclick = () => finishWizard(true);
+$('wzFinish').onclick = () => finishWizard(false);
+async function finishWizard(skipped) {
+    const patch = { ui: { onboarded: true } };
+    if (!skipped) {
+        patch.agent = {
+            name: $('wzName').value.trim() || 'KOMMANDRA',
+            tagline: $('wzTagline').value.trim(),
+            style: $('wzStyle').value,
+            system_prompt: $('wzSystemPrompt').value
+        };
+        patch.learning = { auto_learn: $('wzLearnOn').checked };
+        if (state.pendingWizardModel) patch.model = { active: state.pendingWizardModel };
+    }
+    try {
+        const r = await api('/api/settings', { method: 'POST', body: patch });
+        state.settings = r.settings;
+    } catch (e) { notify('Setup save failed', e.message); }
+    $('wizardOverlay').classList.remove('active');
+    applyTheme();
+    refreshBadges();
+    if (state.pendingWizardModel) notify('Model active', state.pendingWizardModel + ' is now your brain.');
+}
+
+// ------------------------------------------------------------ boot
+async function refreshBadges() {
+    try {
+        const h = await api('/api/health');
+        const badge = $('backendBadge');
+        if (h.backend_in_use === 'gguf') {
+            badge.textContent = 'GGUF · ' + h.active_model;
+            badge.className = 'badge gguf';
+        } else {
+            badge.textContent = h.llama_cpp_installed
+                ? 'Learning brain (no model active)'
+                : 'Learning brain · pip install llama-cpp-python for .gguf';
+            badge.className = 'badge local';
+        }
+    } catch (e) {
+        $('backendBadge').textContent = 'offline';
+    }
+}
+async function boot() {
+    state.settings = await api('/api/settings');
+    applyTheme();
+    await loadProjects();
+    loadHistory();
+    refreshBadges();
+    if (!state.settings.ui.onboarded) {
+        $('wizardOverlay').classList.add('active');
+        showWizardStep(0);
+    }
+}
+boot().catch(e => {
+    addMessage('system', `Cannot reach the KOMMANDRA server: ${e.message}. Start it with: python server.py`);
+});
+</script>
+</body>
+</html>
