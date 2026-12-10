@@ -1,23 +1,13 @@
-# Python
 __pycache__/
 *.py[cod]
-*$py.class
 
-# Database
+data/
+models/
+settings.json
 *.db
 *.sqlite
 
-# Environment
 .env
-.env.local
-.env.*.local
-
-# IDE
 .idea/
 .vscode/
-*.swp
-*.swo
-
-# OS
 .DS_Store
-Thumbs.db
