@@ -55,6 +55,35 @@ docker run -d -p 8000:8000 -e KOMMANDRA_PASSWORD=yourpassword \
 Want GGUF inference baked in? Build with `--build-arg INSTALL_LLAMA=true`
 (bigger image) and drop `.gguf` files into the mounted `models` volume.
 
+## 5. Full edition ON your Android phone (Termux) — the 100% private option
+
+Runs the complete server + real .gguf inference on-device. Nothing leaves the
+phone. Needs ~1 GB free storage for the toolchain + model file sizes on top.
+
+1. Install **Termux from F-Droid** (not the Play Store build):
+   https://f-droid.org/en/packages/com.termux/
+2. In Termux:
+   ```bash
+   pkg install -y wget
+   wget -O termux-setup.sh <raw-url>/termux-setup.sh && bash termux-setup.sh
+   ```
+   (installs Python/clang/cmake, then compiles llama-cpp-python on-device,
+   ~5–20 min on a modern phone)
+3. Start it:
+   ```bash
+   cd kommandra/python_ai_server
+   KOMMANDRA_PASSWORD=yourpassword python server.py
+   ```
+4. Open **http://127.0.0.1:8000** in your phone browser. Upload any `.gguf`
+   (Q4 recommended) in the Models tab and hit Activate.
+
+RAM sizing (Q4 quantized): model file size ≈ RAM needed + ~1–2 GB overhead.
+- 12 GB phone: up to ~8B models (4–5 GB files) run well; 13B Q4 is tight
+- Keep `n_ctx` modest (2048–4096) on phones; tune in Settings
+
+Keep the screen-awake while a Termux session runs inference (Termux
+notification → Acquire wakelock).
+
 ## Security model (what's built in)
 
 - Password login required when `KOMMANDRA_PASSWORD` is set (PBKDF2-hashed at rest)
