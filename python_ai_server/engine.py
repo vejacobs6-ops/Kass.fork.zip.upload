@@ -25,7 +25,7 @@ DB_PATH = os.path.join(DATA_DIR, "kommandra.db")
 try:
     import llama_cpp
     LLAMA_CPP_AVAILABLE = True
-except ImportError:
+except Exception:
     llama_cpp = None
     LLAMA_CPP_AVAILABLE = False
 
