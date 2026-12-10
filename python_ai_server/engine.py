@@ -403,7 +403,13 @@ class Engine:
         started = time.time()
         source = None
         response = ""
-        llm = self._get_llm()
+        try:
+            llm = self._get_llm()
+        except Exception as exc:
+            llm = None
+            load_error = type(exc).__name__
+        else:
+            load_error = None
         if llm is not None:
             model_cfg = self.settings.get("model", {})
             learn = self.settings.get("learning", {})
@@ -443,6 +449,8 @@ class Engine:
                 source = f"{source} (gguf-error: {type(exc).__name__})"
         else:
             response, source = self._fallback_response(query, project)
+            if load_error:
+                source = f"{source} (gguf-error: {load_error})"
 
         if self.settings.get("agent", {}).get("use_emojis", True) and source == "fallback":
             response += " " + random.choice(["✨", "💡", "🎯", "🧠", "⚡"])
