@@ -1,164 +1,80 @@
-# 🚀 Local AI Server - Emergency Profit Ops Edition
+# KOMMANDRA AI — Local Python Agent + Dashboard
 
-## ⚡ Quick Start (For Immediate Use Tonight)
+A fully local AI agent: real `.gguf` inference via `llama-cpp-python`, a built-in
+learning brain (k-NN memory, Markov chains, feedback reinforcement), and the
+KOMMANDRA web dashboard served by the server itself. **100% local, zero external
+calls, no accounts, no telemetry.**
 
-### 1️⃣ Start the Server
+## Quick start
+
 ```bash
-# Make all scripts executable
-chmod +x *.sh
-
-# Start the server (auto-detects .gguf if available)
-./startup_upgraded.sh
+cd python_ai_server
+chmod +x start.sh
+./start.sh                 # or: python3 server.py [--host 127.0.0.1] [--port 8000]
 ```
 
-### 2️⃣ Test It Works
-```bash
-# Simple chat
-curl -X POST http://localhost:8000/ai/chat \
-  -H 'Content-Type: application/json' \
-  -d '{"query":"What is my first emergency profit task?"}'
+Open **http://127.0.0.1:8000** — first run launches **Vibe Induction**, the
+first-use wizard: name your agent, pick its vibe, write your own system prompt,
+(optionally) upload a `.gguf` model, done. Everything can be changed later.
 
-# With project context
-curl -X POST http://localhost:8000/ai/chat \
-  -H 'Content-Type: application/json' \
-  -d '{"query":"Generate a profit forecast for my new SaaS", "project":"emergency-saas"}'
+## Optional: real GGUF inference
+
+```bash
+pip install llama-cpp-python
 ```
 
-### 3️⃣ Use It for Emergency Profit Ops
-The server is now running and ready for your emergency operations!
+Without it, KOMMANDRA runs its built-in learning brain. With it, drop any
+`.gguf` model into the **Models** tab (drag & drop or click), hit **Activate**,
+and the agent thinks with that model — memory context from past chats is
+injected into the prompt automatically.
 
-## 🎯 Features
+## What's inside
 
-✅ **Zero Third-Party Dependencies** - Pure Python standard library  
-✅ **100% Local Operation** - No internet required  
-✅ **Zero Data Leakage** - All data stays on your device  
-✅ **.gguf Upgrade Support** - Auto-detects and uses .gguf files (optional)  
-✅ **Multiple Learning Algorithms** - k-NN, Markov Chains, Decision Trees  
-✅ **Persistent Memory** - SQLite database for all conversations  
-✅ **Project-Based Context** - Separate knowledge per project  
-✅ **Emergency Profit Focus** - Optimized for business and revenue tasks  
+| File | Purpose |
+|---|---|
+| `server.py` | Stdlib-only HTTP server + JSON API (serves the dashboard) |
+| `engine.py` | GGUF inference, memory, learning, feedback, export, factory reset |
+| `config.py` | Factory defaults + `settings.json` persistence (never wipes unknown keys) |
+| `dashboard.html` | KOMMANDRA UI: Chat, Models, Memory, Stats, Settings, wizard |
+| `start.sh` | One-command launcher |
 
-## 📊 API Endpoints
+Runtime data (git-ignored): `settings.json`, `data/kommandra.db`, `models/*.gguf`.
+
+## API
 
 | Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/` | Server info |
-| GET | `/ai/health` | Health check |
-| GET | `/ai/stats` | Get AI statistics |
-| POST | `/ai/chat` | Chat with AI |
-| POST | `/ai/memory` | Save memory |
-| POST | `/ai/conversation` | Get conversation history |
+|---|---|---|
+| GET | `/` | Dashboard |
+| GET | `/api/health` | Status + backend in use |
+| GET | `/api/stats` | Memories, conversations, feedback, learning score |
+| GET/POST | `/api/settings` | Read / patch full settings |
+| POST | `/api/factory-reset` | Wipe to defaults (`keep_models`, `keep_settings` flags) |
+| GET | `/api/models` | List models + llama.cpp status |
+| POST | `/api/models/upload?filename=x.gguf` | Raw-body model upload |
+| POST | `/api/models/activate` | Switch active model |
+| POST | `/api/models/delete` | Remove a model |
+| POST | `/api/chat` | `{message, project, session_id, history}` → reply |
+| POST | `/api/feedback` | 👍/👎 reinforces or down-weights memories |
+| GET | `/api/memories` / `/api/conversations` | Inspect what it learned |
+| POST | `/api/memories/delete` · `/clear` | Forget specific or all memories |
+| GET/POST | `/api/projects` (+ `/create`, `/delete`) | Separate context per project |
+| GET | `/api/export` | Download everything as JSON |
 
-## 💡 Example Usage
+## Customisation
 
-### Chat Request
-```bash
-curl -X POST http://localhost:8000/ai/chat \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "query": "What are the best profit opportunities in AI right now?",
-    "project": "profit-analysis",
-    "session_id": "session-123"
-  }'
-```
+Everything lives in **Settings** in the dashboard (or `settings.json`):
 
-### Response
-```json
-{
-  "text": "Based on current market analysis, the best profit opportunities in AI are...",
-  "model": "LocalAI-Python-Emergency-v1.0-gguf",
-  "gguf_loaded": true,
-  "project": "profit-analysis",
-  "status": "success",
-  "timestamp": "2024-11-26T10:00:00Z"
-}
-```
+- **Agent** — name, tagline, vibe (helpful / concise / creative / technical /
+  casual / custom), full custom system prompt, emojis on/off
+- **Model** — context size, threads, GPU layers, batch, temperature, top-p,
+  top-k, repeat penalty, max tokens, stop sequences, verbose logs
+- **Learning** — master switch, auto-learn, k-NN (k, threshold, prompt
+  injection count), Markov (order, depth), reinforcement (👍/👎 weights,
+  auto-forget threshold, memory cap)
+- **Server** — host/port; **UI** — accent colour, default project
 
-## 🔧 .gguf Integration
+## Privacy
 
-### Automatic Detection
-The server will automatically detect .gguf files in these locations:
-- `./model.gguf`
-- `./models/model.gguf`
-- `~/model.gguf`
-- `~/models/model.gguf`
-- `/workspace/model.gguf`
-- `/workspace/models/model.gguf`
-
-### Manual Specification
-To use a specific .gguf file, modify `server_upgraded.py`:
-```python
-ai = UpgradedAI(gguf_path="/path/to/your/model.gguf")
-```
-
-## 🛑 Stopping the Server
-```bash
-./shutdown.sh
-```
-
-## 📊 Monitoring
-```bash
-# Check status
-./status.sh
-
-# View logs
-tail -f ai_server.log
-```
-
-## 📁 Files Included
-
-- `ai.py` - Core AI logic
-- `ai_upgraded.py` - AI with .gguf support
-- `server.py` - HTTP server (base)
-- `server_upgraded.py` - HTTP server with .gguf auto-detection
-- `startup.sh` - Auto-launch script
-- `startup_upgraded.sh` - Auto-launch with .gguf
-- `shutdown.sh` - Stop script
-- `status.sh` - Status check
-- `requirements.txt` - Dependencies (empty)
-- `README.md` - This file
-
-## 🚀 Deployment Checklist
-
-- [x] Python 3.8+ installed
-- [x] All files created
-- [x] Scripts made executable (`chmod +x *.sh`)
-- [x] Server tested locally
-- [ ] .gguf file placed (optional)
-- [ ] Server started (`./startup_upgraded.sh`)
-- [ ] First chat test completed
-
-## 💾 Data Persistence
-
-All conversations and memories are stored in:
-- `memory.db` - SQLite database
-- Automatically created on first run
-- Persists between server restarts
-
-## 🔒 Security
-
-- ✅ No external API calls
-- ✅ No tracking or telemetry
-- ✅ No internet required
-- ✅ All data stays local
-- ✅ Zero third-party dependencies
-
-## 🎯 Emergency Profit Ops Ready!
-
-This server is specifically designed for:
-- **Rapid deployment** - Get it running in minutes
-- **Zero setup** - No configuration required
-- **Immediate use** - Start chatting right away
-- **Profit focus** - Optimized for business tasks
-- **24/7 operation** - Runs continuously for your emergency needs
-
----
-
-## 💡 Next Steps
-
-1. **Start the server**: `./startup_upgraded.sh`
-2. **Test it**: Use the curl commands above
-3. **Use it**: Begin your emergency profit operations
-4. **Customize**: We'll build the official version together
-
-**Your emergency profit ops AI is ready to go!** 🚀
+Zero Trust • Zero Leakage • 100% Local. No third-party APIs, no internet
+calls, all data in this folder. `GET /api/export` proves it — take your data
+anytime.

@@ -1,3 +1,9 @@
-# Zero third-party dependencies
-# Pure Python standard library only
-# This file is empty because we use NO external packages
+# KOMMANDRA AI dependencies
+#
+# The core server runs on the Python standard library alone.
+# Install this ONLY if you want real .gguf model inference:
+#
+#   pip install llama-cpp-python
+#
+# (match your CPU/HW: see https://github.com/abetlen/llama-cpp-python#installation)
+llama-cpp-python>=0.2.0 ; python_version >= "3.9"

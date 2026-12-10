@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#7c3aed">
+<title>KOMMANDRA - Local AI</title>
+<style>
+:root {
+    --primary: #7c3aed;
+    --primary-dark: #5b21b6;
+    --bg-dark: #0f172a;
+    --bg-darker: #020617;
+    --bg-card: #1e293b;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --border-color: #334155;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg-darker);
+    color: var(--text-primary);
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+.header {
+    background: var(--primary);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    flex-wrap: wrap;
+}
+.logo-icon {
+    width: 34px; height: 34px;
+    background: white; color: var(--primary);
+    border-radius: 50%; display: flex;
+    align-items: center; justify-content: center;
+    font-weight: bold; flex-shrink: 0;
+}
+.logo { font-size: 1.15rem; font-weight: 700; }
+.nav-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.nav-btn {
+    padding: 6px 12px; background: rgba(255,255,255,0.12);
+    border: none; border-radius: 6px; color: white;
+    cursor: pointer; font-size: 0.85rem;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.22); }
+.nav-btn.active { background: white; color: var(--primary); }
+.main-content { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; min-height: 0; }
+.view { flex: 1; display: none; flex-direction: column; gap: 12px; overflow: hidden; min-height: 0; }
+.view.active { display: flex; }
+.card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; }
+.chat-container { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+.chat-header { padding: 10px 14px; background: var(--bg-darker); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.85rem; }
+.chat-header select, .chat-header input {
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    color: var(--text-primary); border-radius: 6px; padding: 5px 8px; font-size: 0.85rem;
+}
+.chat-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.message { max-width: 85%; padding: 11px 14px; border-radius: 12px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; font-size: 0.95rem; }
+.message.user { align-self: flex-end; background: var(--primary); color: white; border-bottom-right-radius: 0; }
+.message.ai { align-self: flex-start; background: var(--bg-darker); border: 1px solid var(--border-color); border-bottom-left-radius: 0; }
+.message.system { align-self: center; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 0.8rem; color: var(--text-secondary); padding: 7px 13px; border-radius: 20px; white-space: normal; }
+.msg-src { font-size: 0.68rem; color: var(--text-secondary); margin-top: 6px; }
+.feedback { display: flex; gap: 8px; margin-top: 8px; }
+.feedback-btn { padding: 4px 10px; background: var(--bg-card); border: none; border-radius: 5px; color: var(--text-secondary); cursor: pointer; font-size: 0.8rem; }
+.feedback-btn:hover { background: var(--primary); color: white; }
+.chat-input-container { padding: 12px; background: var(--bg-darker); border-top: 1px solid var(--border-color); display: flex; gap: 10px; align-items: flex-end; }
+.chat-input {
+    flex: 1; padding: 11px 14px; background: var(--bg-card);
+    border: 1px solid var(--border-color); border-radius: 10px;
+    color: var(--text-primary); font-size: 1rem; resize: none;
+    min-height: 44px; max-height: 140px; font-family: inherit;
+}
+.chat-input:focus { outline: none; border-color: var(--primary); }
+.send-btn { padding: 11px 18px; background: var(--primary); border: none; border-radius: 10px; color: white; cursor: pointer; font-size: 0.95rem; }
+.send-btn:disabled { background: var(--bg-card); color: var(--text-secondary); }
+.typing-indicator { display: flex; gap: 5px; padding: 13px; background: var(--bg-darker); border-radius: 12px; border: 1px solid var(--border-color); align-self: flex-start; }
+.typing-dot { width: 8px; height: 8px; background: var(--text-secondary); border-radius: 50%; animation: bounce 1.4s infinite ease-in-out; }
+.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+@keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+.stats-panel { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (min-width: 640px) { .stats-panel { grid-template-columns: repeat(4, 1fr); } }
+.stat-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px; text-align: center; }
+.stat-value { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+.stat-label { font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; margin-top: 4px; }
+.section-title { font-weight: 600; padding: 11px 14px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.95rem; }
+.scroll-list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.memory-item { background: var(--bg-darker); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; }
+.memory-item .q { font-weight: 600; }
+.memory-item .a { color: var(--text-secondary); margin-top: 4px; }
+.memory-item .meta { font-size: 0.7rem; color: var(--text-secondary); margin-top: 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pill { padding: 2px 8px; border-radius: 10px; background: var(--bg-card); font-size: 0.68rem; }
+button.small { padding: 5px 11px; font-size: 0.75rem; background: var(--bg-card); color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; }
+button.small:hover { border-color: var(--primary); color: white; }
+button.small.danger:hover { border-color: #ef4444; color: #ef4444; }
+button.small.primary { background: var(--primary); color: white; border: none; }
+.settings-grid { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; flex: 1; min-height: 0; padding-bottom: 8px; }
+.settings-group { background: var(--bg-darker); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }
+.settings-rows { padding: 10px 14px; display: flex; flex-direction: column; gap: 9px; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.85rem; }
+.setting-row label { color: var(--text-secondary); flex: 1; }
+.setting-row input[type="text"], .setting-row input[type="number"], .setting-row select, .setting-row textarea {
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    color: var(--text-primary); border-radius: 6px; padding: 7px 9px;
+    font-size: 0.9rem; width: 160px; font-family: inherit;
+}
+.setting-row textarea { width: 100%; min-height: 70px; resize: vertical; }
+.setting-row input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--primary); }
+.setting-wide { flex-direction: column; align-items: stretch; }
+.settings-footer { display: flex; gap: 10px; padding: 4px 0; flex-wrap: wrap; }
+.overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.92); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+.overlay.active { display: flex; }
+.wizard { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; width: min(600px, 94vw); max-height: 88vh; overflow-y: auto; }
+.wizard h2 { margin-bottom: 6px; }
+.wizard .sub { color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 18px; }
+.wizard-step { display: none; }
+.wizard-step.active { display: block; }
+.wizard h3 { margin-bottom: 12px; }
+.wizard p { color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 12px; line-height: 1.5; }
+.wizard-nav { display: flex; justify-content: space-between; margin-top: 22px; gap: 10px; }
+.btn { padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer; background: var(--primary); color: white; font-size: 0.92rem; }
+.btn.secondary { background: var(--bg-darker); border: 1px solid var(--border-color); color: var(--text-secondary); }
+.btn.danger { background: #ef4444; }
+.notification {
+    position: fixed; bottom: 16px; right: 16px; left: 16px; max-width: 360px; margin-left: auto;
+    background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px;
+    padding: 13px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); z-index: 2000;
+    display: none; font-size: 0.85rem;
+}
+.notification.active { display: block; animation: slideIn 0.3s ease; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+.note { font-size: 0.78rem; color: var(--text-secondary); padding: 10px 14px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<header class="header">
+    <div class="logo-icon">K</div>
+    <span class="logo" id="brandName">KOMMANDRA</span>
+    <span class="nav-buttons">
+        <button class="nav-btn active" data-tab="chat">Chat</button>
+        <button class="nav-btn" data-tab="memory">Memory</button>
+        <button class="nav-btn" data-tab="stats">Stats</button>
+        <button class="nav-btn" data-tab="settings">Settings</button>
+    </span>
+</header>
+
+<main class="main-content">
+    <section class="view active" id="view-chat">
+        <div class="card chat-container">
+            <div class="chat-header">
+                <strong>Chat</strong>
+                <select id="projectSelect"></select>
+                <input id="newProjectInput" placeholder="new project…" style="width:110px">
+                <button class="small" id="addProjectBtn">+</button>
+                <button class="small danger" id="deleteProjectBtn" style="margin-left:auto">Delete</button>
+            </div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-container">
+                <textarea class="chat-input" id="chatInput" placeholder="Type your message… (Ctrl+Enter to send)" rows="1"></textarea>
+                <button class="send-btn" id="sendBtn">Send</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="view" id="view-memory">
+        <div class="card" style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0">
+            <div class="section-title">
+                Memories
+                <button class="small" id="exportBtn">Export</button>
+                <button class="small" id="importBtn">Import</button>
+                <button class="small danger" id="clearMemBtn" style="margin-left:auto">Clear all</button>
+            </div>
+            <div class="scroll-list" id="memoryList"></div>
+        </div>
+        <input type="file" id="importFile" accept=".json" style="display:none">
+    </section>
+
+    <section class="view" id="view-stats">
+        <div class="stats-panel" id="statsPanel"></div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0">
+            <div class="section-title">Recent conversations</div>
+            <div class="scroll-list" id="historyList"></div>
+        </div>
+    </section>
+
+    <section class="view" id="view-settings">
+        <div class="settings-grid" id="settingsGrid"></div>
+        <div class="settings-footer">
+            <button class="btn" id="saveSettingsBtn">Save settings</button>
+            <button class="btn secondary" id="reloadSettingsBtn">Discard</button>
+            <button class="btn danger" id="factoryResetBtn" style="margin-left:auto">Factory reset</button>
+        </div>
+    </section>
+</main>
+
+<div class="overlay" id="wizardOverlay">
+    <div class="wizard">
+        <h2>⚡ Vibe Induction</h2>
+        <div class="sub">First-run setup — everything can be changed later in Settings.</div>
+        <div class="wizard-step active" data-step="0">
+            <h3>Name your agent</h3>
+            <div class="setting-row"><label>Agent name</label><input type="text" id="wzName" value="KOMMANDRA"></div>
+            <div class="setting-row" style="margin-top:10px"><label>Vibe</label>
+                <select id="wzStyle">
+                    <option value="helpful">Helpful</option>
+                    <option value="concise">Concise</option>
+                    <option value="creative">Creative</option>
+                    <option value="technical">Technical</option>
+                    <option value="casual">Casual</option>
+                    <option value="custom">Custom (system prompt)</option>
+                </select>
+            </div>
+            <div class="setting-row setting-wide" style="margin-top:10px">
+                <label>System prompt (custom instructions)</label>
+                <textarea id="wzSystemPrompt" placeholder="e.g. Always answer in bullet points…"></textarea>
+            </div>
+        </div>
+        <div class="wizard-step" data-step="1">
+            <h3>How learning works</h3>
+            <p>Your agent learns from every conversation — k-NN memory recall, Markov
+            pattern learning, and 👍/👎 feedback reinforcement — all stored privately
+            in this browser. Nothing is sent anywhere; there is no server.</p>
+            <p>This is the <strong>browser edition</strong>. To also run large .gguf
+            models you need the Python server edition (see the repo's
+            <code>python_ai_server/README.md</code>).</p>
+            <label style="display:flex;gap:8px;align-items:center;font-size:0.9rem">
+                <input type="checkbox" id="wzLearnOn" checked> Auto-learn every chat
+            </label>
+        </div>
+        <div class="wizard-step" data-step="2">
+            <h3>Ready ✅</h3>
+            <p>Zero Trust • Zero Leakage • 100% Local. Your data lives in this browser
+            only — export it anytime from the Memory tab.</p>
+        </div>
+        <div class="wizard-nav">
+            <button class="btn secondary" id="wzSkip">Skip</button>
+            <div style="display:flex;gap:10px">
+                <button class="btn secondary" id="wzBack" style="display:none">Back</button>
+                <button class="btn" id="wzNext">Next</button>
+                <button class="btn" id="wzFinish" style="display:none">Finish</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="notification" id="notification"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const STORAGE_KEY = 'KOMMANDRA_AI_DATA';
+
+const DEFAULT_SETTINGS = {
+    agent: { name: 'KOMMANDRA', style: 'helpful', system_prompt: '', use_emojis: true },
+    learning: {
+        auto_learn: true, knn_enabled: true, knn_threshold: 0.30,
+        markov_enabled: true, markov_order: 2, markov_max_words: 40,
+        good_weight: 1.0, bad_weight: 0.5, forget_below: 0.1, max_memories: 5000
+    },
+    ui: { accent: '#7c3aed', onboarded: false }
+};
+
+const STYLES = {
+    helpful: 'You are {name}, a helpful, clear and friendly local AI assistant.',
+    concise: 'You are {name}. Answer in the fewest words that fully solve the request.',
+    creative: 'You are {name}, an imaginative assistant who offers vivid ideas and fresh angles.',
+    technical: 'You are {name}, a precise technical assistant. Prefer exact, structured answers.',
+    casual: 'You are {name}, a relaxed, friendly chat companion. Keep it natural and light.',
+    custom: '{extra}'
+};
+const STOP_WORDS = new Set(('the a an and or but if of to in on at is are was were be been it its this that these those i you he she we they my your me him her us them do does did so as for with by from not no yes').split(' '));
+
+let state = {
+    settings: deepClone(DEFAULT_SETTINGS),
+    projects: {},
+    memories: [],
+    reinforcement: {},
+    currentProject: 'default'
+};
+
+function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+function mergeDeep(base, over) {
+    const out = deepClone(base);
+    for (const [k, v] of Object.entries(over || {})) {
+        if (v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object') {
+            out[k] = mergeDeep(out[k], v);
+        } else { out[k] = v; }
+    }
+    return out;
+}
+function esc(t) { const d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+function uid() { return 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7); }
+function tokenize(text) {
+    return (text || '').toLowerCase().match(/[a-z0-9']+/g)?.filter(w => !STOP_WORDS.has(w)) || [];
+}
+function fmtSize(bytes) {
+    if (bytes > 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+    return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+}
+function notify(title, message) {
+    const el = $('notification');
+    el.innerHTML = `<strong>${esc(title)}</strong><br>${esc(message)}`;
+    el.classList.add('active');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('active'), 4500);
+}
+
+// ------------------------------------------------------------ persistence
+function projectObj(name) {
+    if (!state.projects[name]) {
+        state.projects[name] = { messages: [], createdAt: Date.now() };
+    }
+    return state.projects[name];
+}
+function saveData() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            settings: state.settings,
+            projects: state.projects,
+            memories: state.memories,
+            reinforcement: state.reinforcement,
+            currentProject: state.currentProject
+        }));
+    } catch (e) { notify('Storage full', 'Could not save — export and clear old memories.'); }
+}
+function loadData() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            const d = JSON.parse(raw);
+            state.settings = mergeDeep(DEFAULT_SETTINGS, d.settings);
+            state.projects = d.projects || {};
+            state.memories = d.memories || [];
+            state.reinforcement = d.reinforcement || {};
+            state.currentProject = d.currentProject || 'default';
+        }
+    } catch (e) { console.error('load failed', e); }
+    projectObj('default');
+}
+
+// ------------------------------------------------------------ learning brain
+function findSimilar(query, project) {
+    const s = state.settings.learning;
+    if (!s.knn_enabled) return null;
+    const qWords = new Set(tokenize(query));
+    if (!qWords.size) return null;
+    let best = null, bestScore = 0;
+    for (const m of state.memories) {
+        if (project && m.project && m.project !== project) continue;
+        const mWords = new Set(tokenize(m.query));
+        if (!mWords.size) continue;
+        let overlap = 0;
+        qWords.forEach(w => { if (mWords.has(w)) overlap++; });
+        if (!overlap) continue;
+        const score = (overlap / Math.sqrt(qWords.size * mWords.size)) * Math.max(m.weight, 0.01);
+        if (score > bestScore) { bestScore = score; best = m; }
+    }
+    return bestScore >= s.knn_threshold ? best : null;
+}
+function markovGenerate(query) {
+    const s = state.settings.learning;
+    if (!s.markov_enabled) return '';
+    const order = Math.max(1, s.markov_order | 0);
+    const chains = {};
+    const words = tokenize(query);
+    state.memories.forEach(m => {
+        const w = tokenize(m.query);
+        for (let i = 0; i < w.length - order; i++) {
+            const ctx = w.slice(i, i + order).join(' ');
+            (chains[ctx] = chains[ctx] || []).push(w[i + order]);
+        }
+    });
+    for (let start = words.length - order; start >= 0; start--) {
+        const ctx = words.slice(start, start + order).join(' ');
+        if (chains[ctx]) {
+            const out = words.slice(start);
+            for (let i = 0; i < s.markov_max_words; i++) {
+                const c = out.slice(-order).join(' ');
+                const nexts = chains[c];
+                if (!nexts || !nexts.length) break;
+                out.push(nexts[Math.floor(Math.random() * nexts.length)]);
+            }
+            const gen = out.join(' ');
+            if (gen.length > query.length * 0.5) return gen;
+        }
+    }
+    return '';
+}
+function defaultReply(query) {
+    const name = state.settings.agent.name;
+    const q = (query || '').toLowerCase();
+    const mem = state.memories.length;
+    const style = state.settings.agent.style;
+    if (style === 'concise') {
+        if (/^(hi|hello|hey|yo)\b/.test(q)) return `Hey.`;
+        if (q.includes('thank')) return 'Anytime.';
+    }
+    if (/^(hi|hello|hey|yo|greetings)\b/.test(q)) {
+        return `Hey! I'm ${name}, running fully local in your browser. What should we dig into?`;
+    }
+    if (q.includes('thank')) return "Anytime. What's next?";
+    if (q.includes('your name') || q.includes('who are you')) {
+        return `I'm ${name} — a private, local AI agent. I learn from our conversations and nothing ever leaves this device.`;
+    }
+    if (q.includes('what can you do') || q.includes('help') || q.includes('capabilities')) {
+        return `I'm ${name}. Here's what I do:\n• Learn from every conversation (k-NN memory, Markov patterns)\n• Improve from your 👍/👎 feedback\n• Keep projects separate so context stays clean\n• Run 100% in your browser — zero servers, zero accounts\nRight now I hold ${mem} memories. Teach me by chatting, or save exact Q→A pairs in the Memory tab.`;
+    }
+    if (q.includes('how do you learn') || q.includes('learning')) {
+        return 'Real algorithms, all on-device: k-NN finds similar past exchanges, Markov chains learn word patterns, and your feedback re-weights or forgets memories. Tune it all in Settings → Learning.';
+    }
+    if (q.includes('privacy') || q.includes('security') || q.includes('leak')) {
+        return 'Zero Trust • Zero Leakage • 100% Local. Everything is stored in this browser only. Export your data anytime from the Memory tab.';
+    }
+    if (mem === 0) {
+        return "I don't know much yet — I'm a blank slate by design. Chat with me and I'll learn, or teach me exact answers by saving memories.";
+    }
+    return `I'm still learning about that (${mem} memories so far). Tell me more, or rate my earlier answers so I know what worked.`;
+}
+function saveMemory(query, response, project) {
+    const s = state.settings.learning;
+    const existing = state.memories.find(m => m.query === query && m.response === response && m.project === project);
+    if (existing) {
+        existing.weight += 0.25;
+        existing.timestamp = Date.now();
+    } else {
+        state.memories.push({ id: uid(), query, response, project, weight: 1.0, uses: 0, timestamp: Date.now() });
+    }
+    if (s.max_memories > 0 && state.memories.length > s.max_memories) {
+        state.memories.sort((a, b) => b.weight - a.weight);
+        state.memories = state.memories.slice(0, s.max_memories);
+    }
+}
+function applyFeedback(messageKey, kind) {
+    const s = state.settings.learning;
+    const delta = kind === 'good' ? s.good_weight : -s.bad_weight;
+    let updated = 0;
+    for (const m of state.memories) {
+        if (messageKey && (m.response.slice(0, 120).includes(messageKey) || messageKey.includes(m.response.slice(0, 60)))) {
+            m.weight = Math.round((m.weight + delta) * 1000) / 1000;
+            updated++;
+        }
+    }
+    const before = state.memories.length;
+    state.memories = state.memories.filter(m => m.weight >= s.forget_below);
+    const forgotten = before - state.memories.length;
+    if (updated) saveData();
+    return { updated, forgotten };
+}
+
+// ------------------------------------------------------------ chat
+function systemPrefix() {
+    const a = state.settings.agent;
+    let p = (STYLES[a.style] || STYLES.helpful).replace('{name}', a.name).replace('{extra}', a.system_prompt || '');
+    return p;
+}
+function generateReply(query, project) {
+    const hit = findSimilar(query, project);
+    if (hit) {
+        hit.uses = (hit.uses || 0) + 1;
+        return { text: hit.response, source: 'memory-knn' };
+    }
+    const gen = markovGenerate(query);
+    if (gen) return { text: gen, source: 'memory-markov' };
+    let text = defaultReply(query);
+    if (state.settings.agent.style === 'technical' || state.settings.agent.style === 'custom') {
+        const sp = state.settings.agent.system_prompt;
+        if (sp) text = `[${state.settings.agent.system_prompt ? 'custom instructions active' : ''}] `.trim() + text;
+    }
+    return { text, source: 'fallback' };
+}
+function addMessage(sender, content, source) {
+    const wrap = document.createElement('div');
+    wrap.className = `message ${sender}`;
+    wrap.textContent = content;
+    if (sender === 'ai') {
+        const src = document.createElement('div');
+        src.className = 'msg-src';
+        src.textContent = source ? `source: ${source}` : '';
+        wrap.appendChild(src);
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        const good = document.createElement('button');
+        good.className = 'feedback-btn'; good.textContent = '👍';
+        good.onclick = () => {
+            const r = applyFeedback(content.slice(0, 120), 'good');
+            good.textContent = '👍 saved';
+            notify('Reinforced', `${r.updated} memories strengthened.`);
+            renderMemoryList();
+        };
+        const bad = document.createElement('button');
+        bad.className = 'feedback-btn'; bad.textContent = '👎';
+        bad.onclick = () => {
+            const r = applyFeedback(content.slice(0, 120), 'bad');
+            bad.textContent = r.forgotten ? '👎 forgotten' : '👎 noted';
+            notify(r.forgotten ? 'Forgotten' : 'Down-weighted',
+                   r.forgotten ? `${r.forgotten} memories dropped below the forget threshold.` : `${r.updated} memories weakened.`);
+            renderMemoryList();
+        };
+        fb.append(good, bad);
+        wrap.appendChild(fb);
+    }
+    $('chatMessages').appendChild(wrap);
+    $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+}
+function sendMessage() {
+    const input = $('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+    $('sendBtn').disabled = true;
+    const project = state.currentProject;
+    addMessage('user', text);
+    projectObj(project).messages.push({ id: uid(), sender: 'user', content: text, timestamp: Date.now() });
+    input.value = ''; input.style.height = 'auto';
+    const typing = document.createElement('div');
+    typing.className = 'typing-indicator';
+    typing.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+    $('chatMessages').appendChild(typing);
+    $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+    setTimeout(() => {
+        typing.remove();
+        const { text: reply, source } = generateReply(text, project);
+        if (source === 'fallback' && state.settings.agent.use_emojis) {
+            reply += ' ' + ['✨', '💡', '🎯', '🧠', '⚡'][Math.floor(Math.random() * 5)];
+        }
+        projectObj(project).messages.push({ id: uid(), sender: 'ai', content: reply, timestamp: Date.now() });
+        addMessage('ai', reply, source);
+        if (state.settings.learning.auto_learn) saveMemory(text, reply, project);
+        saveData();
+        $('sendBtn').disabled = false;
+        input.focus();
+    }, 350);
+}
+
+// ------------------------------------------------------------ tabs
+document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+function switchTab(tab) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    $(`view-${tab}`).classList.add('active');
+    if (tab === 'memory') renderMemoryList();
+    if (tab === 'stats') renderStats();
+    if (tab === 'settings') renderSettings();
+}
+
+// ------------------------------------------------------------ projects
+function loadProjects() {
+    const sel = $('projectSelect');
+    sel.innerHTML = Object.keys(state.projects).sort()
+        .map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+    if (![...sel.options].some(o => o.value === state.currentProject) && sel.options.length) {
+        state.currentProject = sel.options[0].value;
+    }
+    sel.value = state.currentProject;
+}
+$('projectSelect').addEventListener('change', e => {
+    state.currentProject = e.target.value;
+    saveData();
+    loadHistory();
+});
+$('addProjectBtn').addEventListener('click', () => {
+    const name = $('newProjectInput').value.trim();
+    if (!name) return;
+    projectObj(name);
+    state.currentProject = name;
+    $('newProjectInput').value = '';
+    saveData(); loadProjects(); loadHistory();
+    notify('Project created', name);
+});
+$('deleteProjectBtn').addEventListener('click', () => {
+    const p = state.currentProject;
+    if (p === 'default') return notify('Not allowed', 'The default project cannot be deleted.');
+    if (!confirm(`Delete project "${p}" and all its messages?`)) return;
+    delete state.projects[p];
+    state.memories = state.memories.filter(m => m.project !== p);
+    state.currentProject = 'default';
+    saveData(); loadProjects(); loadHistory();
+});
+
+function loadHistory() {
+    const box = $('chatMessages');
+    box.innerHTML = '';
+    const msgs = projectObj(state.currentProject).messages;
+    if (!msgs.length) {
+        const sys = document.createElement('div');
+        sys.className = 'message system';
+        sys.textContent = `Project "${state.currentProject}" — everything you say here stays in this project's context and teaches your agent.`;
+        box.appendChild(sys);
+        return;
+    }
+    msgs.forEach(m => addMessage(m.sender, m.content));
+}
+
+// ------------------------------------------------------------ memory tab
+function renderMemoryList() {
+    const list = $('memoryList');
+    const mems = [...state.memories].sort((a, b) => b.weight - a.weight);
+    if (!mems.length) {
+        list.innerHTML = '<div class="memory-item" style="color:var(--text-secondary)">No memories yet — chat with your agent and it learns automatically.</div>';
+        return;
+    }
+    list.innerHTML = '';
+    mems.forEach(m => {
+        const item = document.createElement('div');
+        item.className = 'memory-item';
+        item.innerHTML = `
+            <div class="q">${esc(m.query)}</div>
+            <div class="a">${esc(m.response)}</div>
+            <div class="meta">
+                <span class="pill">weight ${Number(m.weight).toFixed(2)}</span>
+                <span class="pill">used ${m.uses || 0}×</span>
+                ${m.project ? `<span class="pill">${esc(m.project)}</span>` : ''}
+                <button class="small danger" style="margin-left:auto">Forget</button>
+            </div>`;
+        item.querySelector('button').onclick = () => {
+            state.memories = state.memories.filter(x => x.id !== m.id);
+            saveData(); renderMemoryList();
+        };
+        list.appendChild(item);
+    });
+}
+$('clearMemBtn').onclick = () => {
+    if (!confirm('Forget ALL memories? Conversations and settings stay.')) return;
+    state.memories = [];
+    saveData(); renderMemoryList();
+    notify('Memories cleared', 'Your agent starts learning fresh.');
+};
+$('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify({
+        exported: new Date().toISOString(),
+        settings: state.settings, projects: state.projects,
+        memories: state.memories, reinforcement: state.reinforcement
+    }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'kommandra-export.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const d = JSON.parse(reader.result);
+            if (Array.isArray(d.memories)) {
+                const ids = new Set(state.memories.map(m => m.id));
+                d.memories.forEach(m => { if (m.id && !ids.has(m.id)) state.memories.push(m); });
+            }
+            if (d.projects) for (const [k, v] of Object.entries(d.projects)) {
+                if (!state.projects[k]) state.projects[k] = v;
+            }
+            saveData(); loadProjects();
+            notify('Import complete', 'Memories merged.');
+            renderMemoryList();
+        } catch (err) { notify('Import failed', 'Not a valid KOMMANDRA export.'); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+});
+
+// ------------------------------------------------------------ stats
+function renderStats() {
+    const msgs = Object.values(state.projects).reduce((s, p) => s + (p.messages ? p.messages.length : 0), 0);
+    let bytes = 0;
+    try { bytes = (localStorage.getItem(STORAGE_KEY) || '').length * 2; } catch (e) {}
+    const good = Object.values(state.reinforcement).reduce((s, r) => s + (r.good || 0), 0);
+    const bad = Object.values(state.reinforcement).reduce((s, r) => s + (r.bad || 0), 0);
+    const mem = state.memories.length;
+    const score = mem ? Math.min(100, Math.max(0, Math.round(mem * 2 + good * 5 - bad * 2))) : 0;
+    const cards = [
+        ['Memories', mem], ['Messages', msgs], ['Learning', score + '%'],
+        ['Storage', fmtSize(bytes)], ['Projects', Object.keys(state.projects).length],
+        ['👍 Feedback', good], ['👎 Feedback', bad],
+        ['Avg weight', mem ? (state.memories.reduce((s, m) => s + m.weight, 0) / mem).toFixed(2) : '—']
+    ];
+    $('statsPanel').innerHTML = cards.map(([l, v]) =>
+        `<div class="stat-card"><div class="stat-value">${esc(v)}</div><div class="stat-label">${esc(l)}</div></div>`).join('');
+    const list = $('historyList');
+    const recent = Object.entries(state.projects)
+        .flatMap(([p, proj]) => (proj.messages || []).slice(-4).map(m => ({ ...m, project: p })))
+        .sort((a, b) => b.timestamp - a.timestamp).slice(0, 12);
+    list.innerHTML = recent.length ? '' : '<div class="memory-item" style="color:var(--text-secondary)">Nothing yet.</div>';
+    recent.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'memory-item';
+        item.innerHTML = `<div class="q">${esc(c.content)}</div>
+            <div class="meta"><span class="pill">${esc(c.project)}</span><span class="pill">${esc(c.sender)}</span></div>`;
+        list.appendChild(item);
+    });
+}
+
+// ------------------------------------------------------------ settings
+const SCHEMA = [
+    { group: 'Agent', path: 'agent', rows: [
+        ['name', 'text', 'Name'],
+        ['style', 'select', 'Vibe', ['helpful', 'concise', 'creative', 'technical', 'casual', 'custom']],
+        ['use_emojis', 'bool', 'Emojis in fallback replies'],
+    ]},
+    { group: 'Learning', path: 'learning', rows: [
+        ['auto_learn', 'bool', 'Auto-learn every chat'],
+        ['knn_enabled', 'bool', 'k-NN memory recall'],
+        ['knn_threshold', 'number', 'k-NN min similarity'],
+        ['markov_enabled', 'bool', 'Markov patterns'],
+        ['markov_order', 'number', 'Markov order'],
+        ['markov_max_words', 'number', 'Markov max words'],
+        ['good_weight', 'number', '👍 weight'],
+        ['bad_weight', 'number', '👎 penalty'],
+        ['forget_below', 'number', 'Forget below weight'],
+        ['max_memories', 'number', 'Max memories'],
+    ]},
+    { group: 'UI', path: 'ui', rows: [
+        ['accent', 'text', 'Accent colour (hex)'],
+    ]},
+    { group: 'System prompt', path: 'agent', rows: [
+        ['system_prompt', 'textarea', 'Full custom instructions — used with every vibe, and alone when Vibe = custom'],
+    ]},
+];
+function get(obj, path) { return path.split('.').reduce((o, k) => (o || {})[k], obj); }
+function setPath(obj, path, value) {
+    const keys = path.split('.');
+    let cur = obj;
+    keys.slice(0, -1).forEach(k => { cur[k] = cur[k] || {}; cur = cur[k]; });
+    cur[keys.at(-1)] = value;
+}
+function renderSettings() {
+    const grid = $('settingsGrid');
+    grid.innerHTML = '';
+    SCHEMA.forEach(section => {
+        const group = document.createElement('div');
+        group.className = 'settings-group';
+        group.innerHTML = `<div class="section-title" style="padding:10px 14px">${esc(section.group)}</div>`;
+        const rows = document.createElement('div');
+        rows.className = 'settings-rows';
+        section.rows.forEach(([key, type, label, options]) => {
+            const value = get(state.settings, `${section.path}.${key}`);
+            const row = document.createElement('div');
+            row.className = 'setting-row' + (type === 'textarea' ? ' setting-wide' : '');
+            const lab = document.createElement('label');
+            lab.textContent = label;
+            row.appendChild(lab);
+            let input;
+            if (type === 'bool') {
+                input = document.createElement('input');
+                input.type = 'checkbox'; input.checked = !!value;
+            } else if (type === 'select') {
+                input = document.createElement('select');
+                options.forEach(o => {
+                    const opt = document.createElement('option');
+                    opt.value = o; opt.textContent = o;
+                    if (o === value) opt.selected = true;
+                    input.appendChild(opt);
+                });
+            } else if (type === 'textarea') {
+                input = document.createElement('textarea');
+                input.value = value == null ? '' : value;
+            } else {
+                input = document.createElement('input');
+                input.type = type;
+                if (type === 'number') input.step = 'any';
+                input.value = value == null ? '' : value;
+            }
+            input.dataset.path = `${section.path}.${key}`;
+            input.dataset.type = type;
+            row.appendChild(input);
+            rows.appendChild(row);
+        });
+        group.appendChild(rows);
+        grid.appendChild(group);
+    });
+}
+$('saveSettingsBtn').onclick = () => {
+    document.querySelectorAll('#settingsGrid [data-path]').forEach(input => {
+        let v;
+        if (input.dataset.type === 'bool') v = input.checked;
+        else if (input.dataset.type === 'number') v = input.value === '' ? 0 : Number(input.value);
+        else v = input.value;
+        setPath(state.settings, input.dataset.path, v);
+    });
+    applyTheme(); saveData();
+    notify('Settings saved', 'Applied instantly.');
+};
+$('reloadSettingsBtn').onclick = () => {
+    loadData(); renderSettings(); applyTheme();
+    notify('Discarded', 'Reverted to last saved settings.');
+};
+$('factoryResetBtn').onclick = () => {
+    if (!confirm('Factory reset wipes memories, conversations, feedback and settings back to defaults. Continue?')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = { settings: deepClone(DEFAULT_SETTINGS), projects: {}, memories: [], reinforcement: {}, currentProject: 'default' };
+    projectObj('default');
+    applyTheme(); loadProjects(); loadHistory();
+    switchTab('chat');
+    $('wizardOverlay').classList.add('active');
+    showWizardStep(0);
+    notify('Factory reset done', 'Back to defaults.');
+};
+
+// ------------------------------------------------------------ theme
+function applyTheme() {
+    const accent = state.settings.ui?.accent;
+    if (accent && /^#[0-9a-fA-F]{6}$/.test(accent)) {
+        document.documentElement.style.setProperty('--primary', accent);
+        document.documentElement.style.setProperty('--primary-dark', accent + 'cc');
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = accent;
+    }
+    if (state.settings.agent?.name) {
+        $('brandName').textContent = state.settings.agent.name;
+        document.title = `${state.settings.agent.name} - Local AI`;
+    }
+}
+
+// ------------------------------------------------------------ wizard
+let wzStep = 0;
+function showWizardStep(i) {
+    wzStep = i;
+    document.querySelectorAll('.wizard-step').forEach(s => s.classList.toggle('active', +s.dataset.step === i));
+    $('wzBack').style.display = i > 0 ? '' : 'none';
+    $('wzNext').style.display = i < 2 ? '' : 'none';
+    $('wzFinish').style.display = i === 2 ? '' : 'none';
+}
+$('wzNext').onclick = () => showWizardStep(wzStep + 1);
+$('wzBack').onclick = () => showWizardStep(wzStep - 1);
+$('wzSkip').onclick = () => finishWizard(true);
+$('wzFinish').onclick = () => finishWizard(false);
+function finishWizard(skipped) {
+    if (!skipped) {
+        state.settings.agent.name = $('wzName').value.trim() || 'KOMMANDRA';
+        state.settings.agent.style = $('wzStyle').value;
+        state.settings.agent.system_prompt = $('wzSystemPrompt').value;
+        state.settings.learning.auto_learn = $('wzLearnOn').checked;
+    }
+    state.settings.ui.onboarded = true;
+    saveData();
+    $('wizardOverlay').classList.remove('active');
+    applyTheme(); loadProjects(); loadHistory();
+}
+
+// ------------------------------------------------------------ events
+$('sendBtn').addEventListener('click', sendMessage);
+$('chatInput').addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); sendMessage(); }
+    if (e.key === 'Escape') { e.target.value = ''; e.target.style.height = 'auto'; }
+});
+$('chatInput').addEventListener('input', e => {
+    e.target.style.height = 'auto';
+    e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px';
+});
+
+// ------------------------------------------------------------ boot
+loadData();
+applyTheme();
+loadProjects();
+loadHistory();
+if (!state.settings.ui.onboarded) {
+    $('wizardOverlay').classList.add('active');
+    showWizardStep(0);
+}
+</script>
+</body>
+</html>

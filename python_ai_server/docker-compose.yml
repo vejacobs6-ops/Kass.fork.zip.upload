@@ -1,0 +1,20 @@
+services:
+  kommandra:
+    build: .
+    # Or use a prebuilt image carried on USB:
+    # image: kommandra:latest
+    ports:
+      - "8000:8000"
+    environment:
+      # REQUIRED on any network beyond this machine:
+      KOMMANDRA_PASSWORD: ${KOMMANDRA_PASSWORD:?Set KOMMANDRA_PASSWORD in .env or your shell}
+      KOMMANDRA_HOST: 0.0.0.0
+      KOMMANDRA_PORT: "8000"
+    volumes:
+      - kommandra_data:/app/data
+      - kommandra_models:/app/models
+    restart: unless-stopped
+
+volumes:
+  kommandra_data:
+  kommandra_models:
