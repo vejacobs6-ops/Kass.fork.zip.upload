@@ -1,0 +1,16 @@
+# Render.com blueprint
+# In Render (works from a phone browser): New + -> Blueprint -> pick this repo.
+# Render reads this file. Set the KOMMANDRA_PASSWORD secret when prompted.
+# NOTE: Render's free plan has ephemeral disk - memories reset on restart/redeploy.
+# For persistence use Railway or Fly.io (see DEPLOY.md), or a paid Render disk.
+services:
+  - type: web
+    name: kommandra
+    runtime: docker
+    dockerfilePath: ./python_ai_server/Dockerfile
+    dockerContext: ./python_ai_server
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: KOMMANDRA_PASSWORD
+        sync: false

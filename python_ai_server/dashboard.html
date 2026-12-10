@@ -183,6 +183,7 @@ button.small.primary { background: var(--primary); color: white; border: none; }
         <button class="nav-btn" data-tab="memory">Memory</button>
         <button class="nav-btn" data-tab="stats">Stats</button>
         <button class="nav-btn" data-tab="settings">Settings</button>
+        <button class="nav-btn" id="logoutBtn" title="Sign out">Sign out</button>
     </div>
 </header>
 
@@ -255,6 +256,7 @@ button.small.primary { background: var(--primary); color: white; border: none; }
         <div class="settings-footer">
             <button class="btn" id="saveSettingsBtn">Save settings</button>
             <button class="btn secondary" id="reloadSettingsBtn">Discard changes</button>
+            <button class="btn secondary" id="passwordBtn">Set / change password</button>
             <button class="btn danger" id="factoryResetBtn" style="margin-left:auto">Factory reset</button>
         </div>
     </section>
@@ -347,10 +349,14 @@ function notify(title, message) {
 }
 async function api(path, opts = {}) {
     const res = await fetch(path, {
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Kommandra': '1' },
         ...opts,
         body: opts.body && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body
     });
+    if (res.status === 401) {
+        location.href = '/login?name=' + encodeURIComponent(state.settings?.agent?.name || 'KOMMANDRA');
+        throw new Error('Sign-in required');
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     return data;
@@ -503,7 +509,7 @@ async function uploadModel(file, statusEl, then) {
     statusEl.textContent = `Uploading ${file.name} (${fmtSize(file.size)})…`;
     try {
         const res = await fetch(`/api/models/upload?filename=${encodeURIComponent(file.name)}`, {
-            method: 'POST', body: file
+            method: 'POST', headers: { 'X-Kommandra': '1' }, body: file
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Upload failed');
@@ -736,6 +742,21 @@ $('factoryResetBtn').onclick = async () => {
     await boot();
     notify('Factory reset done', 'KOMMANDRA is back to defaults.');
     switchTab('chat');
+};
+$('logoutBtn').onclick = async () => {
+    try { await api('/api/security/logout', { method: 'POST', body: {} }); } catch (e) {}
+    location.href = '/login?name=' + encodeURIComponent(state.settings?.agent?.name || 'KOMMANDRA');
+};
+$('passwordBtn').onclick = async () => {
+    const current = prompt('Current password (leave empty if none is set yet):');
+    if (current === null) return;
+    const next = prompt('New password (min 8 characters). This protects the dashboard when it is reachable beyond this device:');
+    if (!next) return;
+    if (next.length < 8) return notify('Too short', 'Password must be at least 8 characters.');
+    try {
+        await api('/api/security/password', { method: 'POST', body: { current_password: current, new_password: next } });
+        notify('Password saved', 'Auth is ON — you will need this password next visit.');
+    } catch (e) { notify('Password change failed', e.message); }
 };
 
 // ------------------------------------------------------------ theme

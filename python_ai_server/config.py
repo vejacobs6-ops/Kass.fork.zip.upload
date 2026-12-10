@@ -9,7 +9,9 @@ import json
 import os
 import threading
 
-SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
+SETTINGS_FILE = os.environ.get(
+    "KOMMANDRA_SETTINGS",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json"))
 
 DEFAULT_SETTINGS = {
     "agent": {
@@ -53,6 +55,14 @@ DEFAULT_SETTINGS = {
     "server": {
         "host": "127.0.0.1",
         "port": 8000
+    },
+    "security": {
+        "auth_enabled": False,
+        "password_hash": None,
+        "secret": None,
+        "session_ttl_hours": 12,
+        "max_login_attempts": 5,
+        "lockout_minutes": 15
     },
     "ui": {
         "accent": "#7c3aed",
